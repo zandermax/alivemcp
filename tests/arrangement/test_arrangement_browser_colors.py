@@ -20,10 +20,12 @@ def test_browse_plugins_exception(tools, song):
     assert result["ok"] is True
 
 
-def test_load_device_from_browser_delegates_to_add_device(tools, song):
+def test_load_device_from_browser_not_found(tools, song):
+    # Real implementation searches the Live browser; default MagicMock browser
+    # has no items, so device will not be found.
     result = tools.load_device_from_browser(0, "EQ Eight")
-    assert result["ok"] is True
-    assert result["device_name"] == "EQ Eight"
+    assert result["ok"] is False
+    assert "not found" in result["error"]
 
 
 def test_get_browser_items(tools):

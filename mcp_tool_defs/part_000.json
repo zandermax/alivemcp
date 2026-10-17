@@ -1,7 +1,7 @@
 [
   [
     "add_device",
-    "Request adding a device to a track by name.",
+    "Add a named device from the Live browser onto a track. Delegates to load_device_from_browser.",
     {
       "type": "object",
       "properties": {
@@ -11,7 +11,7 @@
         },
         "device_name": {
           "type": "string",
-          "description": "Device name to add"
+          "description": "Device name (case-insensitive, exact or unique substring)"
         }
       },
       "required": [
@@ -42,7 +42,7 @@
             "properties": {
               "pitch": {
                 "type": "integer",
-                "description": "MIDI note 0–127"
+                "description": "MIDI note 0\u2013127"
               },
               "start": {
                 "type": "number",
@@ -54,7 +54,7 @@
               },
               "velocity": {
                 "type": "integer",
-                "description": "Velocity 0–127"
+                "description": "Velocity 0\u2013127"
               }
             },
             "required": [
@@ -301,7 +301,7 @@
         },
         "scene_index": {
           "type": "integer",
-          "description": "0-based scene (row) index — slot must be empty"
+          "description": "0-based scene (row) index \u2014 slot must be empty"
         },
         "length": {
           "type": "number",
@@ -1358,7 +1358,7 @@
   ],
   [
     "get_master_chain_summary",
-    "Get all devices on the master track with full enriched parameter lists in a single call — avoids multiple round-trips for mastering work.",
+    "Get all devices on the master track with full enriched parameter lists in a single call \u2014 avoids multiple round-trips for mastering work.",
     {
       "type": "object",
       "properties": {}
@@ -1752,7 +1752,7 @@
   ],
   [
     "get_track_chain_summary",
-    "Get all devices on any track with full enriched parameter lists in a single call — lets the AI read the entire device chain in one round trip.",
+    "Get all devices on any track with full enriched parameter lists in a single call \u2014 lets the AI read the entire device chain in one round trip.",
     {
       "type": "object",
       "properties": {
@@ -2191,7 +2191,7 @@
   ],
   [
     "load_device_from_browser",
-    "Load a device from the browser onto a track by name.",
+    "Load a named device from the Live browser onto a track. Searches audio_effects, instruments, midi_effects, drums, sounds, user_library, and plugins. Case-insensitive; exact match preferred, then unique substring.",
     {
       "type": "object",
       "properties": {
@@ -2201,7 +2201,20 @@
         },
         "device_name": {
           "type": "string",
-          "description": "Device name"
+          "description": "Device name (case-insensitive, exact or unique substring)"
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional browser category hint to search first: audio_effects, instruments, midi_effects, drums, sounds, user_library, plugins",
+          "enum": [
+            "audio_effects",
+            "instruments",
+            "midi_effects",
+            "drums",
+            "sounds",
+            "user_library",
+            "plugins"
+          ]
         }
       },
       "required": [
@@ -2556,11 +2569,11 @@
         },
         "cc_number": {
           "type": "integer",
-          "description": "CC number 0–127"
+          "description": "CC number 0\u2013127"
         },
         "cc_value": {
           "type": "integer",
-          "description": "CC value 0–127"
+          "description": "CC value 0\u2013127"
         },
         "channel": {
           "type": "integer",
@@ -2586,7 +2599,7 @@
         },
         "program_number": {
           "type": "integer",
-          "description": "Program number 0–127"
+          "description": "Program number 0\u2013127"
         },
         "channel": {
           "type": "integer",
@@ -2839,15 +2852,15 @@
         },
         "action_A": {
           "type": "integer",
-          "description": "Follow action A code (0–8)"
+          "description": "Follow action A code (0\u20138)"
         },
         "action_B": {
           "type": "integer",
-          "description": "Follow action B code (0–8)"
+          "description": "Follow action B code (0\u20138)"
         },
         "chance_A": {
           "type": "number",
-          "description": "Probability for action A, 0.0–1.0 (default 1.0)"
+          "description": "Probability for action A, 0.0\u20131.0 (default 1.0)"
         }
       },
       "required": [
@@ -2926,7 +2939,7 @@
         },
         "amount": {
           "type": "number",
-          "description": "Groove amount 0.0–1.0"
+          "description": "Groove amount 0.0\u20131.0"
         }
       },
       "required": [
@@ -3238,7 +3251,7 @@
         },
         "warp_mode": {
           "type": "integer",
-          "description": "Warp mode 0–5"
+          "description": "Warp mode 0\u20135"
         }
       },
       "required": [
@@ -3443,7 +3456,7 @@
       "properties": {
         "amount": {
           "type": "number",
-          "description": "Groove amount 0.0–1.0"
+          "description": "Groove amount 0.0\u20131.0"
         }
       },
       "required": [
@@ -3575,7 +3588,7 @@
       "properties": {
         "volume": {
           "type": "number",
-          "description": "Volume 0.0–1.0"
+          "description": "Volume 0.0\u20131.0"
         }
       },
       "required": [
@@ -3607,7 +3620,7 @@
       "properties": {
         "volume": {
           "type": "number",
-          "description": "Volume 0.0–1.0"
+          "description": "Volume 0.0\u20131.0"
         }
       },
       "required": [
@@ -3675,7 +3688,7 @@
         },
         "volume": {
           "type": "number",
-          "description": "Volume 0.0–1.0"
+          "description": "Volume 0.0\u20131.0"
         }
       },
       "required": [
@@ -3791,13 +3804,13 @@
   ],
   [
     "set_tempo",
-    "Set the session tempo. Valid range: 20–999 BPM.",
+    "Set the session tempo. Valid range: 20\u2013999 BPM.",
     {
       "type": "object",
       "properties": {
         "bpm": {
           "type": "number",
-          "description": "Tempo in BPM (20–999)"
+          "description": "Tempo in BPM (20\u2013999)"
         }
       },
       "required": [
@@ -3813,7 +3826,7 @@
       "properties": {
         "numerator": {
           "type": "integer",
-          "description": "Numerator (1–99)"
+          "description": "Numerator (1\u201399)"
         },
         "denominator": {
           "type": "integer",

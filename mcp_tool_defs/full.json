@@ -1,23 +1,23 @@
 [
   [
     "add_device",
-    "Request adding a device to a track by name.",
+    "Add a named device from the Live browser onto a track. Delegates to load_device_from_browser.",
     {
+      "type": "object",
       "properties": {
-        "device_name": {
-          "description": "Device name to add",
-          "type": "string"
-        },
         "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
+          "type": "integer",
+          "description": "0-based track index"
+        },
+        "device_name": {
+          "type": "string",
+          "description": "Device name (case-insensitive, exact or unique substring)"
         }
       },
       "required": [
         "track_index",
         "device_name"
-      ],
-      "type": "object"
+      ]
     }
   ],
   [
@@ -34,7 +34,7 @@
                 "type": "number"
               },
               "pitch": {
-                "description": "MIDI note 0–127",
+                "description": "MIDI note 0\u2013127",
                 "type": "integer"
               },
               "start": {
@@ -42,7 +42,7 @@
                 "type": "number"
               },
               "velocity": {
-                "description": "Velocity 0–127",
+                "description": "Velocity 0\u2013127",
                 "type": "integer"
               }
             },
@@ -299,7 +299,7 @@
           "type": "number"
         },
         "scene_index": {
-          "description": "0-based scene (row) index — slot must be empty",
+          "description": "0-based scene (row) index \u2014 slot must be empty",
           "type": "integer"
         },
         "track_index": {
@@ -1358,7 +1358,7 @@
   ],
   [
     "get_master_chain_summary",
-    "Get all devices on the master track with full enriched parameter lists in a single call — avoids multiple round-trips for mastering work.",
+    "Get all devices on the master track with full enriched parameter lists in a single call \u2014 avoids multiple round-trips for mastering work.",
     {
       "properties": {},
       "type": "object"
@@ -1752,7 +1752,7 @@
   ],
   [
     "get_track_chain_summary",
-    "Get all devices on any track with full enriched parameter lists in a single call — lets the AI read the entire device chain in one round trip.",
+    "Get all devices on any track with full enriched parameter lists in a single call \u2014 lets the AI read the entire device chain in one round trip.",
     {
       "properties": {
         "track_index": {
@@ -2191,23 +2191,36 @@
   ],
   [
     "load_device_from_browser",
-    "Load a device from the browser onto a track by name.",
+    "Load a named device from the Live browser onto a track. Searches audio_effects, instruments, midi_effects, drums, sounds, user_library, and plugins. Case-insensitive; exact match preferred, then unique substring.",
     {
+      "type": "object",
       "properties": {
-        "device_name": {
-          "description": "Device name",
-          "type": "string"
-        },
         "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
+          "type": "integer",
+          "description": "0-based track index"
+        },
+        "device_name": {
+          "type": "string",
+          "description": "Device name (case-insensitive, exact or unique substring)"
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional browser category hint: audio_effects, instruments, midi_effects, drums, sounds, user_library, plugins",
+          "enum": [
+            "audio_effects",
+            "instruments",
+            "midi_effects",
+            "drums",
+            "sounds",
+            "user_library",
+            "plugins"
+          ]
         }
       },
       "required": [
         "track_index",
         "device_name"
-      ],
-      "type": "object"
+      ]
     }
   ],
   [
@@ -2550,11 +2563,11 @@
     {
       "properties": {
         "cc_number": {
-          "description": "CC number 0–127",
+          "description": "CC number 0\u2013127",
           "type": "integer"
         },
         "cc_value": {
-          "description": "CC value 0–127",
+          "description": "CC value 0\u2013127",
           "type": "integer"
         },
         "channel": {
@@ -2584,7 +2597,7 @@
           "type": "integer"
         },
         "program_number": {
-          "description": "Program number 0–127",
+          "description": "Program number 0\u2013127",
           "type": "integer"
         },
         "track_index": {
@@ -2829,15 +2842,15 @@
     {
       "properties": {
         "action_A": {
-          "description": "Follow action A code (0–8)",
+          "description": "Follow action A code (0\u20138)",
           "type": "integer"
         },
         "action_B": {
-          "description": "Follow action B code (0–8)",
+          "description": "Follow action B code (0\u20138)",
           "type": "integer"
         },
         "chance_A": {
-          "description": "Probability for action A, 0.0–1.0 (default 1.0)",
+          "description": "Probability for action A, 0.0\u20131.0 (default 1.0)",
           "type": "number"
         },
         "clip_index": {
@@ -2916,7 +2929,7 @@
     {
       "properties": {
         "amount": {
-          "description": "Groove amount 0.0–1.0",
+          "description": "Groove amount 0.0\u20131.0",
           "type": "number"
         },
         "clip_index": {
@@ -3236,7 +3249,7 @@
           "type": "integer"
         },
         "warp_mode": {
-          "description": "Warp mode 0–5",
+          "description": "Warp mode 0\u20135",
           "type": "integer"
         }
       },
@@ -3441,7 +3454,7 @@
     {
       "properties": {
         "amount": {
-          "description": "Groove amount 0.0–1.0",
+          "description": "Groove amount 0.0\u20131.0",
           "type": "number"
         }
       },
@@ -3573,7 +3586,7 @@
     {
       "properties": {
         "volume": {
-          "description": "Volume 0.0–1.0",
+          "description": "Volume 0.0\u20131.0",
           "type": "number"
         }
       },
@@ -3605,7 +3618,7 @@
     {
       "properties": {
         "volume": {
-          "description": "Volume 0.0–1.0",
+          "description": "Volume 0.0\u20131.0",
           "type": "number"
         }
       },
@@ -3673,7 +3686,7 @@
           "type": "integer"
         },
         "volume": {
-          "description": "Volume 0.0–1.0",
+          "description": "Volume 0.0\u20131.0",
           "type": "number"
         }
       },
@@ -3791,11 +3804,11 @@
   ],
   [
     "set_tempo",
-    "Set the session tempo. Valid range: 20–999 BPM.",
+    "Set the session tempo. Valid range: 20\u2013999 BPM.",
     {
       "properties": {
         "bpm": {
-          "description": "Tempo in BPM (20–999)",
+          "description": "Tempo in BPM (20\u2013999)",
           "type": "number"
         }
       },
@@ -3815,7 +3828,7 @@
           "type": "integer"
         },
         "numerator": {
-          "description": "Numerator (1–99)",
+          "description": "Numerator (1\u201399)",
           "type": "integer"
         }
       },
@@ -4116,7 +4129,7 @@
           "type": "integer"
         },
         "value": {
-          "description": "Send level 0.0–1.0",
+          "description": "Send level 0.0\u20131.0",
           "type": "number"
         }
       },
@@ -4138,7 +4151,7 @@
           "type": "integer"
         },
         "volume": {
-          "description": "Volume 0.0–1.0",
+          "description": "Volume 0.0\u20131.0",
           "type": "number"
         }
       },

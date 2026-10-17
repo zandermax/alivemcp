@@ -9,30 +9,21 @@ class DevicesCoreMixin:
     # ========================================================================
 
     def add_device(self, track_index, device_name):
-        """Add device to track
+        """Add device to track by name via the Live browser.
 
         See Also:
             Wiki: docs/wiki/tools/add_device.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_name: Case-insensitive device name (exact or unique substring).
 
         Returns:
-            TODO: describe return value.
+            {"ok": true, "device_index": N, "device_name": "...", "class_name": "..."}
 
         Raises:
-            TODO: exceptions raised."""
-        try:
-            if track_index < 0 or track_index >= len(self.song.tracks):
-                return {"ok": False, "error": "Invalid track index"}
-
-            return {
-                "ok": True,
-                "message": "Device add requested (browser API required for full implementation)",
-                "device_name": device_name,
-            }
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
+            Returns {"ok": false, "error": "..."} for all failure cases."""
+        return self.load_device_from_browser(track_index, device_name)
 
     def get_track_devices(self, track_index):
         """Get all devices on track

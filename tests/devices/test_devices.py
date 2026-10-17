@@ -27,10 +27,11 @@ def _make_device(name="EQ", class_name="AudioEq", params=None, chains=None):
     return d
 
 
-def test_add_device_valid(tools, song):
+def test_add_device_not_found(tools, song):
+    # Default MagicMock browser has no items — device not found is the expected outcome.
     result = tools.add_device(0, "EQ Eight")
-    assert result["ok"] is True
-    assert result["device_name"] == "EQ Eight"
+    assert result["ok"] is False
+    assert "not found" in result["error"]
 
 
 def test_add_device_invalid_track(tools):
@@ -39,9 +40,9 @@ def test_add_device_invalid_track(tools):
 
 
 def test_add_device_exception(tools, song):
-    song.tracks[0].devices = MagicMock(side_effect=Exception("err"))
+    tools.song = None
     result = tools.add_device(0, "EQ Eight")
-    assert result["ok"] is True
+    assert result["ok"] is False
 
 
 def test_get_track_devices_success(tools, song):

@@ -1,44 +1,50 @@
 ---
 name: "add_device"
-summary: ""
-Live mapping: "- Currently returns a request acknowledgement; adding devices via the Live browser requires the browser API and is not fully implemented."
+summary: "Add a device to a track by name via the Live browser."
+Live mapping: "Delegates to load_device_from_browser(track_index, device_name)."
 ---
 
 # add_device
 
 **Domain:** devices
 
-**Summary:** Request adding a device to a track (browser API required for full implementation).
+**Summary:** Add a named device to a track. Delegates to `load_device_from_browser` — searches the Live browser and calls `browser.load_item`.
 
 **Parameters:**
 
-- `track_index` (int)
-- `device_name` (string) — friendly name or identifier for the device to add
+- `track_index` (int) — 0-based track index
+- `device_name` (string) — Case-insensitive device name (exact or unique substring match)
 
 **Live mapping:**
 
-- Currently returns a request acknowledgement; adding devices via the Live browser requires the browser API and is not fully implemented.
-  **Example request:**
+- Delegates to `load_device_from_browser(track_index, device_name)`.
+- For category-hinted search or plugin insertion, use `load_device_from_browser` directly with the `category` parameter.
+
+**Example request:**
 
 ```json
 { "action": "add_device", "track_index": 1, "device_name": "Compressor" }
 ```
 
-**Example response:**
+**Example response (success):**
 
 ```json
 {
   "ok": true,
-  "message": "Device add requested (browser API required for full implementation)",
-  "device_name": "Compressor"
+  "device_index": 0,
+  "device_name": "Compressor",
+  "class_name": "Compressor"
 }
 ```
 
-**Notes:**
+**Example response (not found):**
 
-- This endpoint signals intent; actual device insertion via Live's browser is platform-dependent and requires additional browser integration.
+```json
+{ "ok": false, "error": "Device 'Compressor' not found in browser" }
+```
 
 **See also:**
 
+- [load_device_from_browser](tools/arrangement/load_device_from_browser.md)
 - [get_track_devices](tools/devices/get_track_devices.md)
 - [get_device_presets](tools/devices/get_device_presets.md)
