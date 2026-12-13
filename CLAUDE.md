@@ -121,12 +121,6 @@ Key constraint: **All LiveAPI calls must execute on the main thread** (the one t
 
 ---
 
-## Commits
-
-Never bypass hooks with `git commit --no-verify`. If a hook fails because its tool is missing (ruff, npx), install the tool and commit again; if it cannot run in the current environment, hand the commit to the user instead of skipping the hook.
-
----
-
 ## Protocol Quick Reference
 
 **Request:**
