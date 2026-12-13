@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["mcp>=1.0.0"]
+# dependencies = ["mcp>=1.0.0,<2"]
 # ///
 """
 ALiveMCP MCP Server - Exposes Ableton Live control to AI agents via Model Context Protocol.
