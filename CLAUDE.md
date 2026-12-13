@@ -14,6 +14,8 @@ alivemcp/
 │   ├── __init__.py            # Entry point: ALiveMCP class + create_instance()
 │   ├── liveapi_tools.py       # LiveAPITools: composes all mixin classes
 │   ├── socket_server.py       # SocketServerMixin: TCP listener on port 9004
+│   ├── tick_meter.py          # Measures the real update_display() rate (get_tick_rate)
+│   ├── behaviors/             # Custom behaviors: host.py, registry.py, glide/ (see docs/BEHAVIORS.md)
 │   └── tools/
 │       ├── core/               # base.py, builtin.py, registry.py
 │       ├── arrangement/        # arrangement.py, arrangement_view.py, locators/browser
@@ -26,20 +28,25 @@ alivemcp/
 │       ├── mixing/             # mixing.py + groove/master_devices
 │       ├── m4l/                # m4l.py + m4l device/audio modules
 │       ├── scenes/             # scenes.py
-│       ├── properties/         # app/version + misc track/clip/scene properties
+│       ├── properties/         # app/version, introspection + misc track/clip/scene properties
+│       ├── behaviors/          # list_behaviors, get_active_behaviors
+│       ├── diagnostics/        # get_tick_rate
 │       └── (no live12 bucket)  # Live-version-specific behavior is feature-guarded
 ├── ableton_client.py          # TCP transport: _call_ableton(), HOST, PORT constants
 ├── mcp_server.py              # MCP protocol wiring (imports ableton_client)
-├── mcp_server_tool_defs.py    # Compact JSON tool definitions for mcp_server
+├── mcp_server_tool_defs.py    # Loads mcp_tool_defs/ (synced from the wiki by scripts/generate_from_wiki.py)
 ├── docs/
 │   ├── API_REFERENCE.md       # Complete tool reference
 │   ├── ARCHITECTURE.md        # Thread-safety design, sequence diagrams
+│   ├── BEHAVIORS.md           # Writing custom behaviors: runtime facts, conventions, contract
+│   ├── LOOM_PORT.md           # Fork additions to carry into loom
 │   ├── INSTALLATION.md        # Installation steps for macOS/Windows
 │   └── TROUBLESHOOTING.md     # Common problems and solutions
 ├── examples/                  # Standalone client scripts (connect, basic usage, etc.)
 ├── tests/                     # Pytest test suite (mocked Live module)
 ├── scripts/
 │   ├── check_file_length.py   # Pre-commit: fails if any .py file > 300 lines
+│   ├── generate_from_wiki.py  # Syncs mcp_tool_defs/ with the registry; --check fails on drift
 │   └── check_version_bump.sh
 ├── README.md
 ├── MAX4LIVE_INTEGRATION.md
@@ -90,11 +97,13 @@ Key constraint: **All LiveAPI calls must execute on the main thread** (the one t
 
 4. **Write tests** in the `tests/` directory following the existing pattern. The `Live` module is mocked via `tests/conftest.py`.
 
-5. **Add documentation** to `docs/API_REFERENCE.md`.
+5. **Write the wiki page** `docs/wiki/tools/<domain>/<tool>.md` with a one-line description and a `Parameters:` list, one line per parameter such as ``- `track_index` (int, optional): 0-based track index``. Fork additions go in `docs/wiki/tools/custom/` and the "Custom tools" section of the registry, plus an entry in `docs/LOOM_PORT.md`.
 
-6. **Run the docs/tools verifier**: after adding/removing a tool or changing docs, run `maint/verify_docs_tools.py` from the repository root and ensure it exits `0`. If it fails, either add the missing `.md` pages under `docs/wiki/tools/` or update `ALiveMCP_Remote/tools/core/registry.py` so both the registry and docs are in sync.
+6. **Generate the MCP definition:** run `python3 scripts/generate_from_wiki.py --apply`. It builds definitions for new tools from their wiki page and never rewrites existing ones; edit `mcp_tool_defs/` by hand only to refine a definition. Then run `python3 scripts/generate_tool_manifest.py`.
 
-7. **Automation recommendation**: Maintainers and automation should run `maint/verify_docs_tools.py` locally when changing documentation or tool definitions; the verifier helps keep `docs/wiki/tools` and `AVAILABLE_TOOLS` in sync.
+7. **Run the verifiers:** `maint/verify_docs_tools.py` and `python3 scripts/generate_from_wiki.py --check` must exit `0`.
+
+**Before writing a tool against an unfamiliar Live member,** check it exists and is writable in the running Live with `introspect_live_class`. **Keep responses small:** tools that can return hundreds of parameters should offer filters, as `get_rack_contents` does with `param_filter` and `include_params`. For code that must run continuously inside Live, write a behavior instead: see `docs/BEHAVIORS.md`.
 
 ---
 

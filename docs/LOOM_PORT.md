@@ -2,7 +2,7 @@
 
 What this fork adds on top of the upstream tool set, recorded so loom can reimplement it. Each section states the contract, the Live behaviour it depends on, and where the current code lives.
 
-Related: [GLIDE.md](GLIDE.md) (user setup), wiki pages under [wiki/tools/custom](wiki/tools/custom/).
+Related: [BEHAVIORS.md](BEHAVIORS.md) (writing behaviors), [GLIDE.md](GLIDE.md) (user setup), wiki pages under [wiki/tools/custom](wiki/tools/custom/).
 
 ## Categories
 
@@ -27,25 +27,7 @@ Related: [GLIDE.md](GLIDE.md) (user setup), wiki pages under [wiki/tools/custom]
 
 ## Custom behaviors
 
-### Behavior contract
-
-Every behavior is a class registered in `behaviors/registry.py` (`BEHAVIOR_TYPES`). The host creates one instance per class with `(song, log)`.
-
-| Member | Contract |
-| --- | --- |
-| `NAME` | Stable id, e.g. `glide` |
-| `SUMMARY`, `SETUP`, `CONTROLS` | Static self-description: one line, setup steps, `{macro, role}` controls |
-| `tick()` | One step on Live's main thread; called every `update_display()` |
-| `rescan()` | Re-find instances in the Set now |
-| `describe()` | Static description plus `active_count` |
-| `instances()` | JSON-ready records: `behavior`, `track {kind, index, name}`, `device {name, path}`, `trigger`, `target`, `settings`, `state`, `position` |
-
-### Behavior host
-
-- `BehaviorHost` (`behaviors/host.py`) ticks every behavior after queued MCP commands in `update_display()`.
-- A behavior that raises never stops the others; an identical repeated error is logged once.
-- `active()` rescans every behavior before reporting, so tool answers are current.
-- The script attaches the host to the tools object as `_behavior_host`.
+How to write one, the behavior contract, and the runtime facts they depend on (tick rate, undo, writable members): [BEHAVIORS.md](BEHAVIORS.md). The host (`behaviors/host.py`) and registry (`behaviors/registry.py`) are part of the port.
 
 ### Glide v1
 
@@ -85,7 +67,7 @@ Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Us
 
 #### Known limits
 
-- Sweep resolution is one write per `update_display()` tick; measure the rate with `get_tick_rate`.
+- Sweep resolution is one write per `update_display()` tick: about 10 per second, measured with `get_tick_rate`.
 - Relies on names: a typo in `Glide` means the pair is silently not found.
 
 #### Reported state
