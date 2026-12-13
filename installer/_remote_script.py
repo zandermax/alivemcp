@@ -1,9 +1,10 @@
-"""Step 1 — Copy ALiveMCP_Remote into Ableton's Remote Scripts folder."""
+"""Step 1 — Link or copy ALiveMCP_Remote into Ableton's Remote Scripts folder."""
 
 import glob
 import os
 import shutil
 
+from installer._paths import read_script_version
 from installer._ui import (
     REMOTE_SCRIPT_SRC,
     SYSTEM,
@@ -66,12 +67,29 @@ def _resolve_target_dir():
     return ask("Enter path to Remote Scripts folder") or None
 
 
+def _default_mode():
+    """Symlink by default so Live always runs this repo's code; Windows symlinks need privileges."""
+    return "copy" if SYSTEM == "Windows" else "symlink"
+
+
+def _warn_if_stale_copy(dest):
+    """Warn when an existing copied (not linked) install is a different version from this repo."""
+    if os.path.islink(dest) or not os.path.isdir(dest):
+        return
+    installed = read_script_version(dest)
+    repo = read_script_version(REMOTE_SCRIPT_SRC)
+    if installed != repo:
+        warn(f"Installed copy is version {installed or 'unknown'}; this repo is {repo or 'unknown'}.")
+        warn("Live runs the installed copy, so repo changes are not active until you reinstall.")
+
+
 def _choose_mode(dest):
     """Handle existing installation and ask for copy/symlink. Returns mode or None to skip."""
     already_exists = os.path.isdir(dest) or os.path.islink(dest)
     if already_exists:
         link_note = " (symlink)" if os.path.islink(dest) else ""
         info(f"\nALiveMCP_Remote already exists{link_note} at:\n    {dest}")
+        _warn_if_stale_copy(dest)
         action = ask("What would you like to do? [update / skip]", default="update").lower()
         if action not in ("update", "u"):
             info("Skipping — existing installation left unchanged.")
@@ -79,11 +97,12 @@ def _choose_mode(dest):
 
     print()
     info("Installation mode:")
-    info("  copy    — standalone copy, no dependency on this repo folder")
-    info("  symlink — live link to this repo (edits here take effect immediately)")
-    mode = ask("Mode", default="copy").lower()
+    info("  symlink — live link to this repo; changes apply on the next Live restart (recommended)")
+    info("  copy    — standalone snapshot; goes stale when the repo changes")
+    default = _default_mode()
+    mode = ask("Mode", default=default).lower()
     while mode not in ("copy", "symlink"):
-        mode = ask("Please enter 'copy' or 'symlink'", default="copy").lower()
+        mode = ask("Please enter 'copy' or 'symlink'", default=default).lower()
     return mode
 
 
@@ -115,7 +134,7 @@ def _perform_install(dest, target_dir, mode):
 
 def step_remote_script():
     header("Step 1 of 4 — Remote Script Installation")
-    info("Copies ALiveMCP_Remote into Ableton's Remote Scripts folder.")
+    info("Links (or copies) ALiveMCP_Remote into Ableton's Remote Scripts folder.")
     info("Afterwards, select it as a Control Surface in Ableton Preferences.\n")
 
     target_dir = _resolve_target_dir()

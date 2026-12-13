@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 
+from installer._paths import find_uv
 from installer._ui import MCP_SERVER, SYSTEM, ask, confirm, err, header, info, ok, run_cmd, warn
 
 _CLAUDE_DESKTOP_CONFIG = {
@@ -23,7 +24,10 @@ def _mcp_claude_code():
     server_path = ask("Path to mcp_server.py", default=MCP_SERVER)
     server_path = os.path.expanduser(os.path.expandvars(server_path))
 
-    cmd = ["claude", "mcp", "add", "alivemcp", "--", "uv", "run", server_path]
+    uv = _resolve_uv()
+    if uv is None:
+        return
+    cmd = ["claude", "mcp", "add", "alivemcp", "--", uv, "run", server_path]
     print()
     info(f"About to run:\n    {' '.join(cmd)}")
     if not confirm("Proceed?", default=True):
@@ -36,6 +40,17 @@ def _mcp_claude_code():
         info('Verify with: ask Claude "Check the Ableton connection"')
     else:
         err("Command failed — see output above.")
+
+
+def _resolve_uv():
+    """Absolute uv path, confirmed or entered by the user; None to skip this step."""
+    detected = find_uv()
+    if detected:
+        ok(f"Found uv:  {detected}")
+        return ask("Path to uv", default=detected)
+    warn("uv not found. Install it: https://docs.astral.sh/uv/getting-started/installation/")
+    entered = ask("Absolute path to uv (leave empty to skip)", default="")
+    return os.path.expanduser(entered) if entered else None
 
 
 def _load_desktop_config(config_path):
@@ -62,12 +77,16 @@ def _mcp_claude_desktop():
     server_path = ask("Path to mcp_server.py", default=MCP_SERVER)
     server_path = os.path.expanduser(os.path.expandvars(server_path))
 
+    uv = _resolve_uv()
+    if uv is None:
+        return
+
     config = _load_desktop_config(config_path)
     if config is None:
         return
 
     config.setdefault("mcpServers", {})
-    config["mcpServers"]["alivemcp"] = {"command": "uv", "args": ["run", server_path]}
+    config["mcpServers"]["alivemcp"] = {"command": uv, "args": ["run", server_path]}
 
     preview = json.dumps(config, indent=2)
     print()
