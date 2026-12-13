@@ -7,7 +7,7 @@ name = "alivemcp"
 version = "2.0.0"
 description = "MCP server that exposes 220 Ableton Live control tools via Model Context Protocol"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.0.0,<2"]
+dependencies = ["mcp>=2,<3"]
 
 [project.scripts]
 alivemcp = "mcp_server:main"

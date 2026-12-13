@@ -7,9 +7,10 @@ The mcp module is an external dependency not available in the test environment,
 so we stub it before importing mcp_server.
 """
 
+import asyncio
 import json
 import sys
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 # ---------------------------------------------------------------------------
@@ -18,70 +19,45 @@ from unittest.mock import MagicMock, patch
 
 
 def _make_mcp_stub():
+    """Minimal stand-in for the mcp 2.x API surface mcp_server uses."""
     mcp = ModuleType("mcp")
     mcp.server = ModuleType("mcp.server")
+    mcp.server.lowlevel = ModuleType("mcp.server.lowlevel")
     mcp.server.stdio = ModuleType("mcp.server.stdio")
     mcp.types = ModuleType("mcp.types")
-    mcp.server.models = ModuleType("mcp.server.models")
 
-    class _TextContent:
-        def __init__(self, type, text):
-            self.type = type
-            self.text = text
-
-    class _Tool:
-        def __init__(self, name, description, inputSchema):
-            self.name = name
-            self.description = description
-            self.inputSchema = inputSchema
+    class _Model:
+        def __init__(self, **kwargs):
+            self.__dict__.update(kwargs)
 
     class _Server:
-        """Minimal stand-in for mcp.server.Server."""
-
-        def __init__(self, name):
+        def __init__(self, name, **kwargs):
             self.name = name
-            self._list_tools_handler = None
-            self._call_tool_handler = None
+            self.kwargs = kwargs
 
-        def list_tools(self):
-            def decorator(fn):
-                self._list_tools_handler = fn
-                return fn
-
-            return decorator
-
-        def call_tool(self):
-            def decorator(fn):
-                self._call_tool_handler = fn
-                return fn
-
-            return decorator
-
-        def get_capabilities(self, **_):
-            return {}
-
-    class _NotificationOptions:
-        pass
-
-    class _InitializationOptions:
-        def __init__(self, **_):
-            pass
-
-    mcp.types.Tool = _Tool
-    mcp.types.TextContent = _TextContent
-    mcp.server.Server = _Server
-    mcp.server.NotificationOptions = _NotificationOptions
-    mcp.server.models.InitializationOptions = _InitializationOptions
-
+    mcp.types.Tool = type("Tool", (_Model,), {})
+    mcp.types.TextContent = type("TextContent", (_Model,), {})
+    mcp.types.ListToolsResult = type("ListToolsResult", (_Model,), {})
+    mcp.types.CallToolResult = type("CallToolResult", (_Model,), {})
+    mcp.server.lowlevel.Server = _Server
+    mcp.server.stdio.stdio_server = MagicMock()
     return mcp
 
 
-_mcp_stub = _make_mcp_stub()
-sys.modules.setdefault("mcp", _mcp_stub)
-sys.modules.setdefault("mcp.server", _mcp_stub.server)
-sys.modules.setdefault("mcp.server.stdio", _mcp_stub.server.stdio)
-sys.modules.setdefault("mcp.types", _mcp_stub.types)
-sys.modules.setdefault("mcp.server.models", _mcp_stub.server.models)
+try:  # use the real SDK when it is installed; otherwise the stub
+    import mcp.server.lowlevel  # noqa: F401
+    import mcp.server.stdio  # noqa: F401
+    import mcp.types  # noqa: F401
+except ImportError:
+    _mcp_stub = _make_mcp_stub()
+    for _name, _module in {
+        "mcp": _mcp_stub,
+        "mcp.server": _mcp_stub.server,
+        "mcp.server.lowlevel": _mcp_stub.server.lowlevel,
+        "mcp.server.stdio": _mcp_stub.server.stdio,
+        "mcp.types": _mcp_stub.types,
+    }.items():
+        sys.modules[_name] = _module
 
 import ableton_client  # noqa: E402
 import mcp_server  # noqa: E402 (import after stub setup)
@@ -164,21 +140,31 @@ def test_call_ableton_malformed_json_response():
 # ---------------------------------------------------------------------------
 
 
+def _params(name, arguments):
+    return SimpleNamespace(name=name, arguments=arguments)
+
+
 def test_list_tools_count_matches_tool_defs():
     """Every entry in TOOL_DEFS appears in the list returned by list_tools."""
-    import asyncio
-
-    tools = asyncio.run(mcp_server.server._list_tools_handler())
-    assert len(tools) == len(mcp_server.TOOL_DEFS)
+    result = asyncio.run(mcp_server.handle_list_tools(None, None))
+    assert len(result.tools) == len(mcp_server.TOOL_DEFS)
 
 
-def test_list_tools_names_match_tool_defs():
-    import asyncio
+def test_list_tools_names_and_schemas_match_tool_defs():
+    result = asyncio.run(mcp_server.handle_list_tools(None, None))
+    by_name = {t.name: t for t in result.tools}
+    assert set(by_name) == {name for name, _, _ in mcp_server.TOOL_DEFS}
+    name, desc, schema = mcp_server.TOOL_DEFS[0]
+    assert by_name[name].description == desc
+    assert by_name[name].input_schema == schema
 
-    tools = asyncio.run(mcp_server.server._list_tools_handler())
-    returned_names = {t.name for t in tools}
-    expected_names = {name for name, _, _ in mcp_server.TOOL_DEFS}
-    assert returned_names == expected_names
+
+def test_server_registers_handlers():
+    server = mcp_server.server
+    handlers = getattr(server, "kwargs", None)
+    if handlers is not None:  # stub records constructor kwargs
+        assert handlers["on_list_tools"] is mcp_server.handle_list_tools
+        assert handlers["on_call_tool"] is mcp_server.handle_call_tool
 
 
 # ---------------------------------------------------------------------------
@@ -187,22 +173,26 @@ def test_list_tools_names_match_tool_defs():
 
 
 def test_call_tool_dispatches_correct_payload():
-    import asyncio
-
     expected = {"ok": True, "message": "pong"}
     with patch.object(mcp_server, "_call_ableton", return_value=expected) as mock_ca:
-        result = asyncio.run(mcp_server.server._call_tool_handler("ping", {}))
+        result = asyncio.run(mcp_server.handle_call_tool(None, _params("ping", {})))
     mock_ca.assert_called_once_with("ping", {})
-    assert len(result) == 1
-    assert json.loads(result[0].text)["ok"] is True
+    assert len(result.content) == 1
+    assert json.loads(result.content[0].text)["ok"] is True
+    assert result.is_error is False
 
 
-def test_call_tool_propagates_error_response():
-    import asyncio
+def test_call_tool_missing_arguments_become_empty_dict():
+    with patch.object(mcp_server, "_call_ableton", return_value={"ok": True}) as mock_ca:
+        asyncio.run(mcp_server.handle_call_tool(None, _params("ping", None)))
+    mock_ca.assert_called_once_with("ping", {})
 
+
+def test_call_tool_flags_error_response():
     error_resp = {"ok": False, "error": "Ableton offline"}
     with patch.object(mcp_server, "_call_ableton", return_value=error_resp):
-        result = asyncio.run(mcp_server.server._call_tool_handler("ping", {}))
-    parsed = json.loads(result[0].text)
+        result = asyncio.run(mcp_server.handle_call_tool(None, _params("ping", {})))
+    parsed = json.loads(result.content[0].text)
     assert parsed["ok"] is False
     assert "Ableton offline" in parsed["error"]
+    assert result.is_error is True
