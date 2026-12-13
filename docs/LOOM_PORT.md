@@ -2,23 +2,52 @@
 
 What this fork adds on top of the upstream tool set, recorded so loom can reimplement it. Each section states the contract, the Live behaviour it depends on, and where the current code lives.
 
-Related: [GLIDE.md](GLIDE.md) (user setup), [wiki entry for introspect_live_class](wiki/tools/properties/introspect_live_class.md).
+Related: [GLIDE.md](GLIDE.md) (user setup), wiki pages under [wiki/tools/custom](wiki/tools/custom/).
+
+## Categories
+
+- **Custom behaviors:** features that run inside Live on their own, enabled by how a Set is built (naming conventions on racks and macros). They need no MCP client while they run. Code: `ALiveMCP_Remote/behaviors/`.
+- **Custom tools:** MCP tools this fork adds. Registered under "Custom tools" in `registry.py`; wiki pages in `docs/wiki/tools/custom/`. Code: `ALiveMCP_Remote/tools/behaviors/`, `ALiveMCP_Remote/tools/properties/app_introspection.py`.
 
 ## Summary
 
-| Feature | Status | Code |
+| Item | Category | Status |
 | --- | --- | --- |
-| Glide v1: tempo-synced macro sweeps | Shipped (script 1.8.0) | `ALiveMCP_Remote/glide/` |
-| `introspect_live_class` tool | Shipped | `ALiveMCP_Remote/tools/properties/app_introspection.py` |
-| MCP SDK pin (`mcp<2`) | Shipped, stopgap | `mcp_server.py`, `pyproject.toml` |
-| Glide v2, labels, discoverability | Designed, not built | this file, [Glide v2 plan](#glide-v2-plan-not-built) |
-| Annotation tools | Broken upstream; do not port | `tools/tracks/tracks_annotations.py`, `tools/clips/clips_extras.py` |
+| Behavior host and registry | Custom behaviors | Shipped (script 1.9.0) |
+| Glide v1: tempo-synced macro sweeps | Custom behaviors | Shipped (script 1.8.0) |
+| `list_behaviors`, `get_active_behaviors` | Custom tools | Shipped (script 1.9.0) |
+| `introspect_live_class` | Custom tools | Shipped (script 1.8.0) |
+| MCP SDK pin (`mcp<2`) | Infrastructure | Shipped, stopgap |
+| Glide v2, labels | Custom behaviors | Designed, not built ([plan](#glide-v2-plan-not-built)) |
+| Annotation tools | Upstream | Broken; do not port |
 
-## Glide v1
+## Custom behaviors
+
+### Behavior contract
+
+Every behavior is a class registered in `behaviors/registry.py` (`BEHAVIOR_TYPES`). The host creates one instance per class with `(song, log)`.
+
+| Member | Contract |
+| --- | --- |
+| `NAME` | Stable id, e.g. `glide` |
+| `SUMMARY`, `SETUP`, `CONTROLS` | Static self-description: one line, setup steps, `{macro, role}` controls |
+| `tick()` | One step on Live's main thread; called every `update_display()` |
+| `rescan()` | Re-find instances in the Set now |
+| `describe()` | Static description plus `active_count` |
+| `instances()` | JSON-ready records: `behavior`, `track {kind, index, name}`, `device {name, path}`, `trigger`, `target`, `settings`, `state`, `position` |
+
+### Behavior host
+
+- `BehaviorHost` (`behaviors/host.py`) ticks every behavior after queued MCP commands in `update_display()`.
+- A behavior that raises never stops the others; an identical repeated error is logged once.
+- `active()` rescans every behavior before reporting, so tool answers are current.
+- The script attaches the host to the tools object as `_behavior_host`.
+
+### Glide v1
 
 Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Used live: a Maschine pad toggles the trigger, a low-pass filter fades over bars instead of cutting.
 
-### Rack convention
+#### Rack convention
 
 - **Trigger:** a rack macro whose name starts with `Glide` (case-insensitive, word boundary). The user MIDI-maps a toggle pad to it.
 - **Target:** the macro directly after the trigger in `RackDevice.parameters`. The user maps it to the parameter to sweep.
@@ -27,7 +56,7 @@ Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Us
 - Racks are found at any nesting depth (chains and return chains), on tracks, return tracks and master.
 - A target named `Chain Selector` is skipped.
 
-### Runtime contract
+#### Runtime contract
 
 - Runs from `update_display()` on Live's main thread, after queued commands; one `tick()` per call. Errors are logged, never raised into Live.
 - **Rescan every 2 s:** walk the set, rebuild the pair list; per-pair state is kept by key `track name | device path | macro index`.
@@ -40,21 +69,40 @@ Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Us
 - **Writes:** only when the value differs by more than 1e-6; skipped when `is_enabled` is false; clamped to `[min, max]`.
 - **Dead objects:** any exception for a pair drops that pair and logs it; the next rescan re-finds it if it still exists.
 
-### LOM members used
+#### LOM members used
 
 `Song.tracks`, `return_tracks`, `master_track`, `tempo`, `signature_numerator`, `signature_denominator`; `Track.devices`; `Device.can_have_chains`, `parameters`, `name`; `RackDevice.chains`, `return_chains`; `Chain.devices`; `DeviceParameter.name`, `value`, `min`, `max`, `is_enabled`.
 
-### Known limits
+#### Known limits
 
 - Live calls `update_display()` roughly every 100 ms, so a sweep moves in about 10 steps per second. Audibility not yet judged.
 - Each write is likely its own undo step. Unverified.
 - Relies on names: a typo in `Glide` means the pair is silently not found.
 
-### Tests
+#### Reported state
 
-`tests/glide/test_glide_engine.py`: name parsing, nested racks, timed up/down ramps, reversal, idle follow, dead-object drop. Uses plain fakes and an injectable clock; no Live needed.
+- `state`: `rest` (off, idle), `engaging` (ramping on), `engaged` (on, idle), `releasing` (ramping off).
+- `settings`: `on_bars`, `off_bars`. `position`: 0.0 at rest to 1.0 engaged.
 
-## introspect_live_class
+#### Tests
+
+`tests/behaviors/test_glide_engine.py`: name parsing, nested racks, return and master tracks, timed ramps, reversal, idle follow, dead-object drop, reported state. Plain fakes and an injectable clock; no Live needed.
+
+## Custom tools
+
+### list_behaviors
+
+- **Params:** none.
+- **Returns:** `ok`, `count`, `behaviors[]` with `name`, `summary`, `setup`, `controls`, `active_count`.
+
+### get_active_behaviors
+
+- **Params:** `track_index` (optional, regular tracks only).
+- **Track scope:** `ok`, `scope: "track"`, `track_index`, `count`, `behaviors[]`.
+- **Song scope:** `ok`, `scope: "song"`, `count`, `tracks[]` of `{track, behaviors}`, covering regular, return and master tracks in Set order.
+- Tests: `tests/behaviors/test_behavior_host_and_tools.py`.
+
+### introspect_live_class
 
 Lists the members Live's Python API exposes on a class or module, from the running Live. Used to settle "does X exist / is X writable in this version" first-hand.
 
@@ -64,7 +112,7 @@ Lists the members Live's Python API exposes on a class or module, from the runni
 - **Safety:** read-only; path must match `^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){0,3}$`, so no dunder traversal; touches no Set objects.
 - Tests: `tests/properties/test_introspection.py`.
 
-## MCP SDK pin
+## Infrastructure: MCP SDK pin
 
 - Unpinned `mcp>=1.0.0` resolved to a 2.x release that removed the low-level `Server.list_tools()` decorator; the server crashed on start.
 - Pinned to `mcp>=1.0.0,<2` as a stopgap. loom's server should target the current SDK API rather than inherit the pin.
@@ -95,6 +143,7 @@ Recorded in `lom-schema` as verification records on the Chain, Device, RackDevic
 | 4 | `Up` | Fade-out time (optional) |
 | 5 | `Curve` | Fade shape (optional) |
 
+- New controls extend Glide's `CONTROLS` and `settings` so the custom tools report them.
 - **Down / Up** snap to: instant, 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16 bars. Without the knobs, fall back to the name timing.
 - **Curve:** centre = linear; one side slow start, other side fast start. Same shaping later for curved volume faders.
 - **Bar-synced start:** the ramp waits for the next beat or bar (name flag such as `Glide bar`, or a sixth macro).
@@ -110,9 +159,8 @@ Recorded in `lom-schema` as verification records on the Chain, Device, RackDevic
 
 ### Discoverability
 
-- **Feature registry:** each performance feature declares its name, macro names, defaults and control descriptions in one place; docs and tools read from it.
-- **`get_glides` tool:** every Glide in the set with track, rack, timing, state and target mapping.
-- **Status bar on Set load:** count and location of active Glides; warnings for broken pairs.
+- Done: the behavior registry and self-description, `list_behaviors`, `get_active_behaviors`.
+- **Status bar on Set load:** count and location of active behaviors; warnings for broken pairs.
 - **Template preset:** a "Glide Rack" `.adg` with pre-named macros and usage notes in its info text, written offline by the `.als` tooling.
 - **Lint in the `.als` tooling:** flag Glide racks with an unmapped target or an inverted range.
 

@@ -22,15 +22,28 @@ _GLIDE_NAME = re.compile(r"^\s*glide\b(?:\s+" + _NUM + r"(?:\s*/\s*" + _NUM + r"
 class GlidePair:
     """One trigger/target macro pair, plus the timing parsed from its name."""
 
-    __slots__ = ("key", "trigger", "target", "down_bars", "up_bars", "label")
+    __slots__ = (
+        "key",
+        "trigger",
+        "target",
+        "down_bars",
+        "up_bars",
+        "label",
+        "track",
+        "rack_name",
+        "device_path",
+    )
 
-    def __init__(self, key, trigger, target, down_bars, up_bars, label):
+    def __init__(self, key, trigger, target, down_bars, up_bars, label, track, rack_name, path):
         self.key = key
         self.trigger = trigger
         self.target = target
         self.down_bars = down_bars
         self.up_bars = up_bars
         self.label = label
+        self.track = track  # {"kind": "track"|"return"|"master", "index": int, "name": str}
+        self.rack_name = rack_name
+        self.device_path = path
 
 
 def parse_glide_name(name):
@@ -48,10 +61,12 @@ def parse_glide_name(name):
 
 
 def _all_tracks(song):
-    tracks = list(song.tracks) + list(song.return_tracks)
+    """Return (kind, index, track) for regular, return and master tracks."""
+    tracks = [("track", i, t) for i, t in enumerate(song.tracks)]
+    tracks += [("return", i, t) for i, t in enumerate(song.return_tracks)]
     master = getattr(song, "master_track", None)
     if master is not None:
-        tracks.append(master)
+        tracks.append(("master", 0, master))
     return tracks
 
 
@@ -71,7 +86,7 @@ def _walk_devices(devices, prefix):
                 yield from _walk_devices(chain.devices, sub)
 
 
-def _pairs_in_rack(track_name, path, rack):
+def _pairs_in_rack(track_ref, path, rack):
     params = list(rack.parameters)
     pairs = []
     for index, param in enumerate(params):
@@ -81,18 +96,20 @@ def _pairs_in_rack(track_name, path, rack):
         target = params[index + 1]
         if getattr(target, "name", "") == "Chain Selector":
             continue
-        key = f"{track_name}|{path}|{index}"
-        label = f"{track_name} > {rack.name} > {target.name}"
-        pairs.append(GlidePair(key, param, target, bars[0], bars[1], label))
+        key = f"{track_ref['name']}|{path}|{index}"
+        label = f"{track_ref['name']} > {rack.name} > {target.name}"
+        pairs.append(
+            GlidePair(key, param, target, bars[0], bars[1], label, track_ref, str(rack.name), path)
+        )
     return pairs
 
 
 def find_glide_pairs(song):
     """Walk every track's devices and return all Glide pairs found."""
     pairs = []
-    for track in _all_tracks(song):
-        track_name = str(getattr(track, "name", "?"))
+    for kind, index, track in _all_tracks(song):
+        track_ref = {"kind": kind, "index": index, "name": str(getattr(track, "name", "?"))}
         for path, device in _walk_devices(track.devices, ""):
             if getattr(device, "can_have_chains", False) is True:
-                pairs.extend(_pairs_in_rack(track_name, path, device))
+                pairs.extend(_pairs_in_rack(track_ref, path, device))
     return pairs

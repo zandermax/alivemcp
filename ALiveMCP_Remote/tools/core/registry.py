@@ -265,11 +265,10 @@ AVAILABLE_TOOLS = [
     "create_midi_clip_in_lane",
     "get_clips_in_take_lane",
     "delete_take_lane",
-    # Application Methods (5 tools) - Live 12
+    # Application Methods (4 tools) - Live 12
     "get_build_id",
     "get_variant",
     "show_message_box",
-    "introspect_live_class",
     "get_application_version",
     # Device Parameter Display Values (2 tools) - Live 12
     "get_device_param_display_value",
@@ -285,4 +284,8 @@ AVAILABLE_TOOLS = [
     "set_record_mode",
     "get_signature_numerator",
     "get_signature_denominator",
+    # Custom tools (fork additions; see docs/LOOM_PORT.md)
+    "introspect_live_class",
+    "list_behaviors",
+    "get_active_behaviors",
 ]

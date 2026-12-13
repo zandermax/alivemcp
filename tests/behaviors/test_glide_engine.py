@@ -1,7 +1,7 @@
 """Tests for the Glide scanner and engine (pure Python fakes, no Live needed)."""
 
-from ALiveMCP_Remote.glide.engine import GlideEngine
-from ALiveMCP_Remote.glide.scanner import find_glide_pairs, parse_glide_name
+from ALiveMCP_Remote.behaviors.glide.engine import GlideEngine
+from ALiveMCP_Remote.behaviors.glide.scanner import find_glide_pairs, parse_glide_name
 
 
 class Param:
@@ -133,3 +133,40 @@ def test_deleted_object_is_dropped_not_raised():
     engine._pairs[0].trigger = Dead()
     engine.tick()
     assert engine.pairs == []
+
+
+def test_instances_report_track_device_and_state():
+    engine, trigger, target, clock = _setup()
+    [record] = engine.instances()
+    assert record["behavior"] == "glide"
+    assert record["track"] == {"kind": "track", "index": 0, "name": "Top Drums"}
+    assert record["device"] == {"name": "Audio Effect Rack", "path": "0"}
+    assert record["trigger"] == "Glide 2/1"
+    assert record["target"] == "Freq"
+    assert record["settings"] == {"on_bars": 2.0, "off_bars": 1.0}
+    assert record["state"] == "rest"
+    trigger.value = 127.0
+    engine.tick()
+    assert engine.instances()[0]["state"] == "engaging"
+    clock.t = 10.0
+    engine.tick()
+    assert engine.instances()[0]["state"] == "engaged"
+    trigger.value = 0.0
+    engine.tick()
+    assert engine.instances()[0]["state"] == "releasing"
+
+
+def test_describe_counts_active_pairs():
+    engine, *_ = _setup()
+    info = engine.describe()
+    assert info["name"] == "glide"
+    assert info["active_count"] == 1
+    assert info["setup"] and info["controls"]
+
+
+def test_return_and_master_tracks_are_scanned():
+    song = Song([])
+    song.return_tracks = [Track([Rack([Param("Glide"), Param("Send")])], name="Rev")]
+    song.master_track = Track([Rack([Param("Glide"), Param("Cut")])], name="Main")
+    kinds = [(p.track["kind"], p.track["index"]) for p in find_glide_pairs(song)]
+    assert kinds == [("return", 0), ("master", 0)]

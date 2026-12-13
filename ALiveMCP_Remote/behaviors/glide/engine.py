@@ -47,8 +47,34 @@ def _write(param, pos):
         param.value = value
 
 
+def _state_name(state):
+    """Describe a pair's state: rest, engaged, engaging or releasing."""
+    if state.ramp_dur is not None:
+        return "engaging" if state.ramp_to >= 1.0 else "releasing"
+    return "engaged" if state.last_on else "rest"
+
+
 class GlideEngine:
     """Polls Glide triggers and sweeps their targets over a number of bars."""
+
+    NAME = "glide"
+    SUMMARY = "Toggling a rack macro named Glide sweeps the next macro over a number of bars."
+    SETUP = [
+        "Put the effect in a rack. Name a macro Glide; the macro after it is the target.",
+        "Map the target macro to the parameter. Mapping Min = rest (off), Max = engaged (on).",
+        "MIDI-map a toggle pad to the Glide macro.",
+        "Timing in the name: Glide = 2 bars on / 1 bar off; Glide 4 = 4/4; Glide 2/0.5 = 2 on / 0.5 off.",
+    ]
+    CONTROLS = [
+        {
+            "macro": "Glide…",
+            "role": "trigger: on sweeps the target to max, off sweeps it back to min",
+        },
+        {
+            "macro": "next macro",
+            "role": "target: moved by the sweep; its mapping sets range and direction",
+        },
+    ]
 
     def __init__(self, song, log, clock=time.time):
         self.song = song
@@ -61,6 +87,42 @@ class GlideEngine:
     @property
     def pairs(self):
         return list(self._pairs)
+
+    def describe(self):
+        """Static description plus how many instances are currently active."""
+        return {
+            "name": self.NAME,
+            "summary": self.SUMMARY,
+            "setup": list(self.SETUP),
+            "controls": [dict(c) for c in self.CONTROLS],
+            "active_count": len(self._pairs),
+        }
+
+    def rescan(self):
+        """Re-find Glide pairs now instead of waiting for the next periodic scan."""
+        self._next_scan = self._clock() + RESCAN_SECONDS
+        self._rescan()
+
+    def instances(self):
+        """One JSON-ready record per active Glide pair."""
+        records = []
+        for pair in self._pairs:
+            state = self._states.get(pair.key)
+            if state is None:
+                continue
+            records.append(
+                {
+                    "behavior": self.NAME,
+                    "track": dict(pair.track),
+                    "device": {"name": pair.rack_name, "path": pair.device_path},
+                    "trigger": str(pair.trigger.name),
+                    "target": str(pair.target.name),
+                    "settings": {"on_bars": pair.down_bars, "off_bars": pair.up_bars},
+                    "state": _state_name(state),
+                    "position": round(state.pos, 4),
+                }
+            )
+        return records
 
     def tick(self):
         now = self._clock()

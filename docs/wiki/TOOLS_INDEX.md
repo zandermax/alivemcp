@@ -370,7 +370,6 @@ Generated: 2026-05-13
 - get_build_id
 - get_variant
 - show_message_box
-- introspect_live_class
 - get_application_version
 
 ## Device Parameter Display Values (Live 12)
@@ -390,3 +389,9 @@ Generated: 2026-05-13
 - set_record_mode
 - get_signature_numerator
 - get_signature_denominator
+
+## Custom tools (fork additions)
+
+- introspect_live_class
+- list_behaviors
+- get_active_behaviors

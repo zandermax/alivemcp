@@ -25,6 +25,12 @@ Bar length follows the song tempo and time signature.
 
 ## How it works
 
-`GlideEngine.tick()` runs from `update_display()` on Live's main thread. It rescans the set
+Glide is a custom behavior (see [LOOM_PORT.md](LOOM_PORT.md#custom-behaviors)). The behavior host calls
+`GlideEngine.tick()` from `update_display()` on Live's main thread. It rescans the set
 for Glide macros every 2 s and polls trigger values each tick (no listeners). Writes go to the
 target macro only; the rack's own macro mapping does the scaling.
+
+## Checking it
+
+- `list_behaviors` shows Glide's setup steps and how many are active.
+- `get_active_behaviors` lists each Glide by track with its timing and state (`rest`, `engaging`, `engaged`, `releasing`).

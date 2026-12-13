@@ -7,7 +7,7 @@ Author: Claude Code
 License: GPL-3.0
 """
 
-__version__ = "1.8.0"
+__version__ = "1.9.0"
 
 import socket  # noqa: F401 - re-exported so tests can patch ALiveMCP_Remote.socket
 import threading
@@ -18,8 +18,8 @@ try:
 except ImportError:
     import queue  # Python 3
 
+from .behaviors.host import BehaviorHost
 from .constants import MAX_COMMANDS_PER_TICK, PORT
-from .glide.engine import GlideEngine
 from .liveapi_tools import LiveAPITools
 from .socket_server import SocketServerMixin
 from .tools.core.builtin import PARAM_ALIASES
@@ -55,8 +55,9 @@ class ALiveMCP(SocketServerMixin):
 
         self.tools._command_queue = self.command_queue
 
-        # Tempo-synced macro sweeps ("Glide" macros), driven from update_display
-        self.glide = GlideEngine(self.song, self.log)
+        # Custom behaviors (e.g. Glide), ticked from update_display and reported by tools
+        self.behaviors = BehaviorHost(self.song, self.log)
+        self.tools._behavior_host = self.behaviors
 
         self.socket_server = None
         self.socket_thread = None
@@ -125,10 +126,7 @@ class ALiveMCP(SocketServerMixin):
                 self.log("Error in update_display: " + str(e))
                 break
 
-        try:
-            self.glide.tick()
-        except Exception as e:
-            self.log("Glide error: " + str(e))
+        self.behaviors.tick()
 
     def connect_script_instances(self, instanciated_scripts):
         """Required by Ableton's Remote Script API"""

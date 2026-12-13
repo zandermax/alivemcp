@@ -4,8 +4,8 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-12-13T19:27:22.433640+00:00Z",
-  "tool_count": 231,
+  "generated_at": "2026-12-13T20:29:50.073402+00:00Z",
+  "tool_count": 233,
   "tools": [
     {
       "name": "add_device",
@@ -721,6 +721,21 @@
         "required": [
           "track_index"
         ]
+      }
+    },
+    {
+      "name": "get_active_behaviors",
+      "in_registry": true,
+      "in_mcp_defs": true,
+      "description": "List the custom behaviors active in the Set (e.g. Glide macros), for one regular track or grouped by track for the whole song, with each instance's device, settings and current state.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "track_index": {
+            "type": "integer",
+            "description": "Optional 0-based regular track index; omit for the whole song"
+          }
+        }
       }
     },
     {
@@ -2471,6 +2486,16 @@
         "required": [
           "scene_index"
         ]
+      }
+    },
+    {
+      "name": "list_behaviors",
+      "in_registry": true,
+      "in_mcp_defs": true,
+      "description": "List every custom behavior this Remote Script provides (behaviors that run inside Live, enabled by Set conventions such as a rack macro named Glide), with setup steps, controls and active counts.",
+      "schema": {
+        "type": "object",
+        "properties": {}
       }
     },
     {

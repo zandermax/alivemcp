@@ -13,6 +13,7 @@ from .tools.arrangement.arrangement_locators import ArrangementLocatorsMixin
 from .tools.arrangement.arrangement_view import ArrangementViewMixin
 from .tools.arrangement.take_lanes import TakeLanesMixin
 from .tools.automation.automation import AutomationMixin
+from .tools.behaviors.behaviors_tools import BehaviorsToolsMixin
 from .tools.clips.clips import ClipsMixin
 from .tools.clips.clips_color import ClipsColorMixin
 from .tools.clips.clips_follow_actions import ClipsFollowActionsMixin
@@ -54,6 +55,7 @@ class LiveAPITools(
     AutomationMixin,
     M4LMixin,
     AppPropertiesMixin,
+    BehaviorsToolsMixin,
 ):
     """
     Comprehensive implementation of LiveAPI operations.
@@ -72,6 +74,7 @@ class LiveAPITools(
     - M4LMixin: Max for Live device/audio/sample/simpler operations
     - TakeLanesMixin: take lane operations (feature-gated by Live capabilities)
     - AppPropertiesMixin: application/version and miscellaneous property queries
+    - BehaviorsToolsMixin: custom behavior listing and active-instance queries
     """
 
     def get_available_tools(self):

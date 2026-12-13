@@ -4380,5 +4380,26 @@
         "class_path"
       ]
     }
+  ],
+  [
+    "list_behaviors",
+    "List every custom behavior this Remote Script provides (behaviors that run inside Live, enabled by Set conventions such as a rack macro named Glide), with setup steps, controls and active counts.",
+    {
+      "type": "object",
+      "properties": {}
+    }
+  ],
+  [
+    "get_active_behaviors",
+    "List the custom behaviors active in the Set (e.g. Glide macros), for one regular track or grouped by track for the whole song, with each instance's device, settings and current state.",
+    {
+      "type": "object",
+      "properties": {
+        "track_index": {
+          "type": "integer",
+          "description": "Optional 0-based regular track index; omit for the whole song"
+        }
+      }
+    }
   ]
 ]
