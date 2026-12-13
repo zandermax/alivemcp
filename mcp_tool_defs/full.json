@@ -1466,6 +1466,14 @@
         "device_index": {
           "type": "integer",
           "description": "0-based rack device index"
+        },
+        "param_filter": {
+          "type": "string",
+          "description": "Optional case-insensitive substring; only parameters whose name contains it are listed"
+        },
+        "include_params": {
+          "type": "boolean",
+          "description": "Set false to list chains and devices with a parameter count only (default true)"
         }
       },
       "required": [

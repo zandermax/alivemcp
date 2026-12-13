@@ -14,6 +14,8 @@ Live mapping: "- Uses `device.chains` and `chain.devices` to build a nested repr
 
 - `track_index` (int)
 - `device_index` (int)
+- `param_filter` (str, optional) — case-insensitive substring; only matching parameters are listed
+- `include_params` (bool, optional) — false lists chains and devices with `param_count` only (default true)
 
 **Live mapping:**
 

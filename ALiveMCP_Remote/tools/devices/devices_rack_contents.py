@@ -2,21 +2,26 @@
 
 
 class DevicesRackContentsMixin:
-    def get_rack_contents(self, track_index, device_index):
-        """Get full rack interior: chains, chain devices, and enriched parameters.
+    def get_rack_contents(self, track_index, device_index, param_filter=None, include_params=True):
+        """Get rack interior: chains, chain devices, and enriched parameters.
 
         See Also:
             Wiki: docs/wiki/tools/get_rack_contents.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based index of the rack on the track.
+            param_filter: optional case-insensitive substring; only matching parameters are listed.
+            include_params: False lists chains and devices with a parameter count only.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "track_index", "device_index", "rack_name", "chains", "count"}; each chain
+            device has parameters (or param_count when include_params is False).
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
+            needle = str(param_filter).lower() if param_filter else ""
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
 
@@ -42,6 +47,11 @@ class DevicesRackContentsMixin:
 
                         if hasattr(device, "parameters"):
                             for param in device.parameters:
+                                if not include_params:
+                                    params_info.append(None)
+                                    continue
+                                if needle and needle not in str(param.name).lower():
+                                    continue
                                 try:
                                     display_value = str(param.str_for_value(param.value))
                                 except Exception:
@@ -68,19 +78,19 @@ class DevicesRackContentsMixin:
                                     }
                                 )
 
-                        chain_devices.append(
-                            {
-                                "device_index": d_idx,
-                                "name": str(device.name),
-                                "class_name": str(device.class_name),
-                                "is_active": (
-                                    bool(device.is_active)
-                                    if hasattr(device, "is_active")
-                                    else False
-                                ),
-                                "parameters": params_info,
-                            }
-                        )
+                        entry = {
+                            "device_index": d_idx,
+                            "name": str(device.name),
+                            "class_name": str(device.class_name),
+                            "is_active": (
+                                bool(device.is_active) if hasattr(device, "is_active") else False
+                            ),
+                        }
+                        if include_params:
+                            entry["parameters"] = params_info
+                        else:
+                            entry["param_count"] = len(params_info)
+                        chain_devices.append(entry)
 
                 chains_info.append(
                     {

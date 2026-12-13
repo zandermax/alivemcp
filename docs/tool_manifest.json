@@ -4,7 +4,7 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-12-13T20:54:39.652639+00:00Z",
+  "generated_at": "2026-12-13T20:55:07.422583+00:00Z",
   "tool_count": 230,
   "tools": [
     {
@@ -1653,6 +1653,14 @@
           "device_index": {
             "type": "integer",
             "description": "0-based rack device index"
+          },
+          "param_filter": {
+            "type": "string",
+            "description": "Optional case-insensitive substring; only parameters whose name contains it are listed"
+          },
+          "include_params": {
+            "type": "boolean",
+            "description": "Set false to list chains and devices with a parameter count only (default true)"
           }
         },
         "required": [

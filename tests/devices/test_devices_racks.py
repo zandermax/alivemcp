@@ -264,3 +264,41 @@ def test_set_chain_solo_except_block(tools):
     tools.song = None
     result = tools.set_chain_solo(0, 0, 0, True)
     assert result["ok"] is False
+
+
+def _rack_with_eq(song):
+    from unittest.mock import MagicMock
+
+    def param(name, value):
+        p = MagicMock()
+        p.name, p.value, p.min, p.max, p.is_quantized = name, value, 0.0, 1.0, False
+        p.str_for_value.return_value = str(value)
+        return p
+
+    eq = MagicMock()
+    eq.name, eq.class_name, eq.is_active = "EQ Eight", "Eq8", True
+    eq.parameters = [
+        param("1 Frequency A", 0.3),
+        param("1 Gain A", 0.0),
+        param("4 Frequency A", 0.6),
+    ]
+    chain = MagicMock()
+    chain.name, chain.devices = "EQ", [eq]
+    rack = MagicMock()
+    rack.name, rack.class_name, rack.chains = "Rack", "AudioEffectGroupDevice", [chain]
+    song.tracks[0].devices = [rack]
+
+
+def test_get_rack_contents_param_filter(tools, song):
+    _rack_with_eq(song)
+    result = tools.get_rack_contents(0, 0, param_filter="frequency")
+    names = [p["name"] for p in result["chains"][0]["devices"][0]["parameters"]]
+    assert names == ["1 Frequency A", "4 Frequency A"]
+
+
+def test_get_rack_contents_without_params(tools, song):
+    _rack_with_eq(song)
+    result = tools.get_rack_contents(0, 0, include_params=False)
+    device = result["chains"][0]["devices"][0]
+    assert "parameters" not in device
+    assert device["param_count"] == 3
