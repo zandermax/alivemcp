@@ -145,7 +145,7 @@ For a quick list of tool names only, see [`ALiveMCP_Remote/tools/core/registry.p
 
 ## Dependency Maintenance
 
-**Last dep check: 2026-05-09**
+**Last dep check: 2026-12-13**
 
 At the start of any session, compare today's date to the timestamp above.
 If 15 or more days have passed:
