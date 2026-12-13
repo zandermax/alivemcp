@@ -80,6 +80,7 @@ def test_process_command_health_check(mcp):
     assert "tool_count" in result
     assert "queue_size" in result
     assert "ableton_version" in result
+    assert result["python_version"].count(".") == 2
 
 
 def test_process_command_unknown_action(mcp):

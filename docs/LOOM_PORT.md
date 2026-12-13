@@ -17,9 +17,13 @@ Related: [GLIDE.md](GLIDE.md) (user setup), wiki pages under [wiki/tools/custom]
 | Glide v1: tempo-synced macro sweeps | Custom behaviors | Shipped (script 1.8.0) |
 | `list_behaviors`, `get_active_behaviors` | Custom tools | Shipped (script 1.9.0) |
 | `introspect_live_class` | Custom tools | Shipped (script 1.8.0) |
-| MCP SDK pin (`mcp<2`) | Infrastructure | Shipped, stopgap |
+| `get_tick_rate` | Custom tools | Shipped (script 1.10.0) |
+| `get_rack_contents` filters, `health_check.python_version` | Upstream tool changes | Shipped (script 1.10.0) |
+| MCP server on the mcp 2.x API | Infrastructure | Shipped |
+| Installer: symlink default, absolute `uv` path | Infrastructure | Shipped |
+| Tool-definition sync from the wiki | Infrastructure | Shipped |
 | Glide v2, labels | Custom behaviors | Designed, not built ([plan](#glide-v2-plan-not-built)) |
-| Annotation tools | Upstream | Broken; do not port |
+| Annotation tools | Upstream | Removed (script 1.10.0); do not port |
 
 ## Custom behaviors
 
@@ -73,10 +77,15 @@ Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Us
 
 `Song.tracks`, `return_tracks`, `master_track`, `tempo`, `signature_numerator`, `signature_denominator`; `Track.devices`; `Device.can_have_chains`, `parameters`, `name`; `RackDevice.chains`, `return_chains`; `Chain.devices`; `DeviceParameter.name`, `value`, `min`, `max`, `is_enabled`.
 
+#### Observed behaviour (Live 12.4.17, by ear and by undo history)
+
+- **Smoothness:** no audible difference from a drawn automation fade at 8, 1 and 0.25 bars on an EQ Eight low-pass sweep. Steps between ticks are not heard.
+- **Undo:** one full fade leaves 2 undo steps: the target value, then the trigger macro. Live groups the script's per-tick writes; no gesture wrapping is needed.
+- **Reversal** mid-fade turns around without a jump.
+
 #### Known limits
 
-- Live calls `update_display()` roughly every 100 ms, so a sweep moves in about 10 steps per second. Audibility not yet judged.
-- Each write is likely its own undo step. Unverified.
+- Sweep resolution is one write per `update_display()` tick; measure the rate with `get_tick_rate`.
 - Relies on names: a typo in `Glide` means the pair is silently not found.
 
 #### Reported state
@@ -102,6 +111,13 @@ Turns a toggled rack macro into a gradual, bar-synced sweep of another macro. Us
 - **Song scope:** `ok`, `scope: "song"`, `count`, `tracks[]` of `{track, behaviors}`, covering regular, return and master tracks in Set order.
 - Tests: `tests/behaviors/test_behavior_host_and_tools.py`.
 
+### get_tick_rate
+
+- **Params:** none.
+- **Returns:** `ok`, `ticks_per_second`, `mean_interval_ms`, `min_interval_ms`, `max_interval_ms`, `samples` (up to 200), `window_seconds`, `seconds_since_last_tick`.
+- A `TickMeter` (`tick_meter.py`) records a timestamp at the start of every `update_display()`.
+- Tests: `tests/test_tick_meter.py`.
+
 ### introspect_live_class
 
 Lists the members Live's Python API exposes on a class or module, from the running Live. Used to settle "does X exist / is X writable in this version" first-hand.
@@ -112,14 +128,32 @@ Lists the members Live's Python API exposes on a class or module, from the runni
 - **Safety:** read-only; path must match `^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){0,3}$`, so no dunder traversal; touches no Set objects.
 - Tests: `tests/properties/test_introspection.py`.
 
-## Infrastructure: MCP SDK pin
+## Infrastructure
 
-- Unpinned `mcp>=1.0.0` resolved to a 2.x release that removed the low-level `Server.list_tools()` decorator; the server crashed on start.
-- Pinned to `mcp>=1.0.0,<2` as a stopgap. loom's server should target the current SDK API rather than inherit the pin.
+### MCP server on mcp 2.x
 
-## Broken upstream: annotation tools
+- mcp 2.x removed the low-level `Server.list_tools()` / `call_tool()` decorators; an unpinned `mcp>=1` crashed the server on start.
+- The server now passes `on_list_tools` / `on_call_tool` handlers to `Server(...)` and requires `mcp>=2,<3`.
+- Tool calls whose Remote Script response has `ok: false` return an MCP result with `is_error: true`.
 
-`get/set_track_annotation` and `get/set_clip_annotation` read `annotation` members that do not exist on Live 12.4.17 (confirmed by introspection). They always return "not available". Do not port.
+### Installer
+
+- The Remote Script is symlinked by default (copy on Windows); an existing copy with a different `__version__` triggers a warning.
+- MCP client configs get the absolute path to `uv`; desktop apps start servers without the shell's `PATH`.
+
+### Tool-definition sync
+
+- `scripts/generate_from_wiki.py --check` fails when `mcp_tool_defs/` and the registry differ; `--apply` adds a definition generated from the wiki page for each missing tool and drops definitions for removed tools.
+- Existing definitions are never rewritten.
+
+## Changes to upstream tools
+
+- `get_rack_contents`: optional `param_filter` (substring) and `include_params` (false returns `param_count` only). A full EQ Eight is about 100 parameters.
+- `health_check`: adds `python_version`, the Python bundled with Live.
+
+## Removed upstream: annotation tools
+
+`get/set_track_annotation` and `get/set_clip_annotation` read `annotation` members that do not exist on Live 12.4.17 (confirmed by introspection), so they always failed. Removed in script 1.10.0. Do not port.
 
 ## Facts established first-hand (Live 12.4.17)
 
@@ -147,7 +181,6 @@ Recorded in `lom-schema` as verification records on the Chain, Device, RackDevic
 - **Down / Up** snap to: instant, 1/4, 1/2, 1, 2, 3, 4, 6, 8, 12, 16 bars. Without the knobs, fall back to the name timing.
 - **Curve:** centre = linear; one side slow start, other side fast start. Same shaping later for curved volume faders.
 - **Bar-synced start:** the ramp waits for the next beat or bar (name flag such as `Glide bar`, or a sixth macro).
-- **Undo:** wrap each ramp in `begin_gesture()` / `end_gesture()` on the target so a fade behaves like one user drag. Verify it yields one undo step.
 
 ### Labels
 

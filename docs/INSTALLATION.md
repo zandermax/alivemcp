@@ -3,10 +3,12 @@
 ## System Requirements
 
 ### Required Software
+
 - Ableton Live 11.0+ or 12.0+ (Suite, Standard, or Intro editions)
-- Python 3.6+ (bundled with Ableton Live 11 and 12)
+- Python 3 bundled with Ableton Live (no separate install for the Remote Script)
 
 ### Supported Platforms
+
 - macOS 10.13+
 - Windows 10/11
 - Linux (experimental)
@@ -43,7 +45,8 @@ cp -r ALiveMCP_Remote ~/Music/Ableton/User\ Library/Remote\ Scripts/
 #### Windows
 
 Copy the `ALiveMCP_Remote` directory to:
-```
+
+```text
 %USERPROFILE%\Documents\Ableton\User Library\Remote Scripts\
 ```
 
@@ -71,16 +74,17 @@ netstat -an | findstr :9004
 
 Expected output should show Ableton Live process listening on port 9004.
 
-3. Run connection test:
+1. Run connection test:
 
 ```bash
 python3 examples/test_connection.py
 ```
 
 Expected output:
-```
+
+```text
 Connection successful
-Tool count: 232
+Tool count: 230
 Ableton version: 12
 ```
 
@@ -91,13 +95,15 @@ For a navigable wiki index of all tools see: [docs/wiki/INDEX.md](docs/wiki/INDE
 If the Remote Script does not load:
 
 1. **Check file permissions**
+
    ```bash
    # macOS/Linux - ensure files are readable
    chmod -R 755 ~/Music/Ableton/User\ Library/Remote\ Scripts/ALiveMCP_Remote
    ```
 
 2. **Verify file structure**
-   ```
+
+   ```text
    ALiveMCP_Remote/
    ├── __init__.py
    └── liveapi_tools.py
@@ -110,8 +116,8 @@ If the Remote Script does not load:
    Search for "ALiveMCP" or errors related to Remote Scripts.
 
 4. **Python compatibility**
-   - Ableton Live 11 and 12 use Python 3.6.x (bundled)
-   - Ensure no Python 3.8+ syntax in modifications (walrus operator, positional-only params, etc.)
+   - Live bundles its own Python 3; `health_check` reports the exact version
+   - Keep modifications 3.7-compatible for Live 11 (no walrus operator, positional-only params, etc.)
 
 ## Network Configuration
 
@@ -120,6 +126,7 @@ If the Remote Script does not load:
 The Remote Script binds to `127.0.0.1:9004` (localhost only by default). For remote access:
 
 1. Modify `__init__.py` line ~80:
+
    ```python
    self.server_socket.bind(('0.0.0.0', 9004))  # Allow external connections
    ```
@@ -133,6 +140,7 @@ The Remote Script binds to `127.0.0.1:9004` (localhost only by default). For rem
 To change the default port (9004):
 
 1. Edit `__init__.py` line ~80:
+
    ```python
    self.server_socket.bind(('127.0.0.1', YOUR_PORT))
    ```
@@ -142,30 +150,36 @@ To change the default port (9004):
 ## Uninstallation
 
 ### macOS/Linux
+
 ```bash
 rm -rf ~/Music/Ableton/User\ Library/Remote\ Scripts/ALiveMCP_Remote
 ```
 
 ### Windows
+
 Delete the directory:
-```
+
+```text
 %USERPROFILE%\Documents\Ableton\User Library\Remote Scripts\ALiveMCP_Remote
 ```
 
 ## Upgrade Procedure
 
 1. Backup existing installation:
+
    ```bash
    cp -r ~/Music/Ableton/User\ Library/Remote\ Scripts/ALiveMCP_Remote \
          ~/Music/Ableton/User\ Library/Remote\ Scripts/ALiveMCP_Remote.backup
    ```
 
 2. Pull latest changes:
+
    ```bash
    git pull origin main
    ```
 
 3. Run the setup script:
+
    ```bash
    python3 install.py
    ```
@@ -177,12 +191,14 @@ Delete the directory:
 For development and debugging:
 
 1. Clone repository:
+
    ```bash
    git clone https://github.com/zandermax/alivemcp.git
    cd alivemcp
    ```
 
 2. Create symlink to Remote Scripts directory:
+
    ```bash
    # macOS/Linux
    ln -s $(pwd)/ALiveMCP_Remote \
@@ -194,16 +210,19 @@ For development and debugging:
 ## Platform-Specific Notes
 
 ### macOS
+
 - Gatekeeper may block execution initially
 - Remote Scripts directory created on first Ableton launch
 - Check Console.app for system-level errors
 
 ### Windows
+
 - Some antivirus software may flag socket connections
 - Ensure Windows Defender allows Python.exe network access
 - Use absolute paths (avoid `~` shorthand)
 
 ### Linux
+
 - WINE/Ableton Live compatibility varies
 - May require manual MIDI/Audio driver configuration
 - Remote Scripts path may differ based on installation method

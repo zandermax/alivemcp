@@ -12,7 +12,9 @@ Live mapping: "No Live API calls; returns diagnostic info such as server version
 
 **Parameters:** None
 
-**Live mapping:** No Live API calls; returns diagnostic info such as server version and uptime. Useful for monitoring.
+**Returns:** `ok`, `message`, `version` (script version), `tool_count`, `ableton_version` (major), `queue_size`, `python_version` (the Python bundled with Live, e.g. `3.11.6`).
+
+**Live mapping:** Reads the application's major version only; everything else is script state. Useful for monitoring.
 **Example request:**
 
 ```json
@@ -22,7 +24,7 @@ Live mapping: "No Live API calls; returns diagnostic info such as server version
 **Example response:**
 
 ```json
-{ "ok": true, "version": "0.0.0", "uptime_seconds": 123 }
+{ "ok": true, "message": "ALiveMCP Remote Script running (thread-safe)", "version": "1.10.0", "tool_count": 230, "ableton_version": "12", "queue_size": 0, "python_version": "3.11.6" }
 ```
 
 **See also:**

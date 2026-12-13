@@ -14,6 +14,6 @@ SOCKET_TIMEOUT_SECONDS = 30.0
 # Must be less than SOCKET_TIMEOUT_SECONDS so the socket stays alive during the wait.
 RESPONSE_TIMEOUT_SECONDS = 25.0
 
-# Maximum commands processed per update_display() tick (~60 Hz).
+# Maximum commands processed per update_display() tick (rate set by Live; see get_tick_rate).
 # Keeping this low prevents one busy client from starving the main thread.
 MAX_COMMANDS_PER_TICK = 5

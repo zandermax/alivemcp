@@ -13,6 +13,8 @@ NOTE: Do not remove PARAM_ALIASES entries — each is a supported public alias
 (see CLAUDE.md).
 """
 
+import sys
+
 import Live
 
 # Per-action parameter aliases for backward compatibility.
@@ -92,4 +94,5 @@ class BuiltinMixin:
             "tool_count": len(self.get_available_tools()),
             "ableton_version": ableton_version,
             "queue_size": cmd_queue.qsize() if cmd_queue is not None else 0,
+            "python_version": sys.version.split()[0],
         }

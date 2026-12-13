@@ -40,7 +40,7 @@ sequenceDiagram
     SocketThread->>CommandQueue: Enqueue (ID, Command)
     SocketThread->>ResponseQueue: Create Response Queue[ID]
 
-    Note over MainThread: update_display() callback (60 Hz)
+    Note over MainThread: update_display() callback (Live-scheduled)
 
     MainThread->>CommandQueue: Dequeue (ID, Command)
     MainThread->>LiveAPI: Execute Command
@@ -58,6 +58,7 @@ sequenceDiagram
 Main Remote Script class loaded by Ableton Live.
 
 **Lifecycle:**
+
 ```mermaid
 stateDiagram-v2
     [*] --> __init__
@@ -71,6 +72,7 @@ stateDiagram-v2
 ```
 
 **Responsibilities:**
+
 - Initialize LiveAPITools instance
 - Start TCP socket server thread
 - Process command queue in `update_display()` callback
@@ -79,9 +81,10 @@ stateDiagram-v2
 
 ### 2. LiveAPITools Class
 
-Encapsulates all 232 LiveAPI operations (including Max for Live, CV Tools, master/return tracks, follow actions, and more).
+Encapsulates all 230 LiveAPI operations (including Max for Live, CV Tools, master/return tracks, follow actions, and more).
 
 **Categories:**
+
 ```mermaid
 graph LR
     A[LiveAPITools] --> B[Session Control - 15]
@@ -109,8 +112,6 @@ graph LR
     A --> X[Track Freeze/Flatten - 3]
     A --> Y[Clip Fades - 4]
     A --> Z[Scene Color - 2]
-    A --> AA[Track Annotations - 2]
-    A --> AB[Clip Annotations - 2]
     A --> AC[Track Delay - 2]
     A --> AD[Arrangement Clips - 3]
     A --> AE[Plugin Windows - 2]
@@ -130,6 +131,7 @@ graph LR
 Handles TCP connections on port 9004 (localhost).
 
 **Connection Flow:**
+
 ```mermaid
 flowchart TD
     A[Start] --> B[Bind to 127.0.0.1:9004]
@@ -165,14 +167,17 @@ flowchart TD
 ```
 
 **Required Fields:**
+
 - `action` (string): Tool/command name
 
 **Optional Fields:**
+
 - Tool-specific parameters (see API Reference)
 
 ### Response Format
 
 **Success:**
+
 ```json
 {
   "ok": true,
@@ -182,6 +187,7 @@ flowchart TD
 ```
 
 **Error:**
+
 ```json
 {
   "ok": false,
@@ -210,7 +216,7 @@ sequenceDiagram
 
     C->>S: {"action": "create_midi_track", "name": "Bass"}
     S->>Q: Enqueue command
-    Note over M: 16ms later (60 Hz)
+    Note over M: next tick
     M->>Q: Dequeue command
     M->>L: song.create_midi_track()
     L-->>M: track object
@@ -270,7 +276,7 @@ graph TD
 ### Latency Analysis
 
 | Operation | Latency | Notes |
-|-----------|---------|-------|
+| ----------- | --------- | ------- |
 | Socket connection | <1ms | Localhost TCP |
 | Command transmission | <1ms | Small JSON payloads |
 | Queue wait time | 0-16ms | Depends on `update_display()` timing |
@@ -281,7 +287,7 @@ graph TD
 
 ### Throughput
 
-- **Commands/second**: Limited by `update_display()` rate (~60 Hz)
+- **Commands/second**: Limited by the `update_display()` rate (measure with `get_tick_rate`)
 - **Concurrent connections**: Multiple clients supported
 - **Queue depth**: Unbounded (limited by available memory)
 
@@ -303,11 +309,13 @@ graph TD
 ### Threat Model
 
 **Localhost-only binding** mitigates:
+
 - Remote network attacks
 - Unauthorized LAN access
 - Man-in-the-middle attacks
 
 **Remaining risks**:
+
 - Local privilege escalation (any local process can connect)
 - Malicious software on same machine
 - Compromised user account
@@ -326,6 +334,7 @@ graph TD
 ### Adding New Tools
 
 1. Add method to `LiveAPITools` class (`liveapi_tools.py`):
+
    ```python
    def new_tool(self, param1, param2):
        """Tool description"""
@@ -338,6 +347,7 @@ graph TD
    ```
 
 2. Add dispatcher in `ALiveMCP._process_command()` (`__init__.py`):
+
    ```python
    elif action == 'new_tool':
        return self.tools.new_tool(
@@ -351,6 +361,7 @@ graph TD
 ### Alternative Transport Layers
 
 The architecture supports replacing TCP sockets with:
+
 - **WebSocket**: Bidirectional, browser-compatible
 - **HTTP/REST**: Stateless, easier client integration
 - **OSC**: UDP-based, common in music software
@@ -361,7 +372,7 @@ Replace socket server thread while maintaining queue-based main thread communica
 ## Comparison to Alternatives
 
 | Approach | Thread Safety | Performance | Complexity |
-|----------|--------------|-------------|------------|
+| ---------- | -------------- | ------------- | ------------ |
 | Queue-based (this) | Yes | Good | Medium |
 | Direct socket calls | No | N/A (crashes) | Low |
 | Live.API | Limited | Poor | Low |

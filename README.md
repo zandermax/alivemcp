@@ -1,6 +1,6 @@
 # ALiveMCP — Ableton Live MCP Server
 
-Control Ableton Live with AI. ALiveMCP exposes **232 LiveAPI tools** as a [Model Context Protocol](https://modelcontextprotocol.io/) server — plug it into Claude Code, Claude Desktop, or any MCP-compatible client and let AI agents compose music, manage tracks, edit MIDI, and control devices directly. See the wiki index for a navigable per-tool list: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
+Control Ableton Live with AI. ALiveMCP exposes **230 LiveAPI tools** as a [Model Context Protocol](https://modelcontextprotocol.io/) server — plug it into Claude Code, Claude Desktop, or any MCP-compatible client and let AI agents compose music, manage tracks, edit MIDI, and control devices directly. See the wiki index for a navigable per-tool list: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Ableton Live](https://img.shields.io/badge/Ableton%20Live-11%2F12-blue.svg)](https://www.ableton.com/)
@@ -29,7 +29,7 @@ Two components, both required:
 
 ## Features
 
-- **232 LiveAPI Tools** - Covers 44+ functional categories of Ableton Live's Python API
+- **230 LiveAPI Tools** - Covers 44+ functional categories of Ableton Live's Python API
 - **MCP Native** - Works directly with Claude Code, Claude Desktop, and any MCP client
 - **Thread-Safe Architecture** - Queue-based design for reliable communication
 - **Real-Time Control** - Low latency for live performance
@@ -42,7 +42,7 @@ Two components, both required:
 
 ## Coverage Methodology
 
-This implementation provides **232 tools across 44+ categories** based on:
+This implementation provides **230 tools across 44+ categories** based on:
 
 - **Primary Source**: [Ableton Live API Documentation](https://docs.cycling74.com/max8/vignettes/live_api_overview) (Cycling '74)
 - **Reference**: [Live API Doc Archive](https://nsuspray.github.io/Live_API_Doc/) (versions 9.7 - 11.0)
@@ -98,8 +98,6 @@ This implementation provides **232 tools across 44+ categories** based on:
 | **Track Freeze/Flatten**  | 3     | Freeze tracks for CPU, flatten to audio                         |
 | **Clip Fades**            | 4     | Fade in/out for audio clips                                     |
 | **Scene Color**           | 2     | Get/set scene colors                                            |
-| **Track Annotations**     | 2     | Track annotation text                                           |
-| **Clip Annotations**      | 2     | Clip annotation text                                            |
 | **Track Delay**           | 2     | Delay compensation in samples                                   |
 | **Arrangement Clips**     | 3     | Get/duplicate/consolidate arrangement clips                     |
 | **Plugin Windows**        | 2     | Show/hide plugin windows                                        |
@@ -112,10 +110,11 @@ This implementation provides **232 tools across 44+ categories** based on:
 | **Application Info**      | 4     | Version, variant, build ID, message boxes                       |
 | **Display Values**        | 2     | Get parameter values as shown in UI                             |
 | **Additional Properties** | 10    | Clip start time, track/scene states, signatures                 |
+| **Custom tools**          | 4     | Behavior listing, Live API introspection, tick rate (fork)      |
 
 Category rows are thematic and may overlap. For the canonical count, see `ALiveMCP_Remote/tools/core/registry.py` and `docs/API_REFERENCE.md`.
 
-**Total: 232 Tools**
+**Total: 230 Tools**
 See the wiki index for a quick, navigable tool inventory: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
 
 ## Quick Start
@@ -211,8 +210,8 @@ uv pip install ruff pytest pytest-cov
 ## Documentation
 
 - **[Installation Guide](docs/INSTALLATION.md)** - Detailed installation instructions
-- **[API Reference](docs/API_REFERENCE.md)** - Complete list of all 232 tools
- - **Agent artifacts**: `docs/tool_manifest.json`, `docs/AGENT_INDEX.json`, `docs/IMPACT_MAP_TOOL_SURFACE.md`, `docs/IMPACT_MAP_RUNTIME_DISPATCH.md`
+- **[API Reference](docs/API_REFERENCE.md)** - Complete list of all 230 tools
+- **Agent artifacts**: `docs/tool_manifest.json`, `docs/AGENT_INDEX.json`, `docs/IMPACT_MAP_TOOL_SURFACE.md`, `docs/IMPACT_MAP_RUNTIME_DISPATCH.md`
 - **[Troubleshooting](docs/TROUBLESHOOTING.md)** - Common issues and solutions
 - **[Testing Guide](TESTING.md)** - Unit tests and mock server
 
@@ -234,7 +233,7 @@ Short answer: command handling is queue-driven, not event-push from Ableton to c
 
 - Clients push commands immediately to the Remote Script over TCP.
 - The Remote Script does not poll an external service for work.
-- Ableton calls `update_display()` on its own tick (~60 Hz), and the script drains up to 5 queued commands per tick.
+- Ableton calls `update_display()` on its own schedule (measure it with `get_tick_rate`), and the script drains up to 5 queued commands per tick.
 - Responses are sent back on the same request/response socket flow.
 - There is currently no server-initiated subscription stream that pushes arbitrary Live state updates to clients.
 
@@ -338,6 +337,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ## License
 
 This project is licensed under the **GNU General Public License v3.0** - see the [LICENSE](LICENSE) file for details.
+
 ## Origins
 
 This project was originally forked from [Ziforge/ableton-liveapi-tools](https://github.com/Ziforge/ableton-liveapi-tools). It has since been significantly refactored, modularized, and expanded with tests and documentation.

@@ -2,13 +2,13 @@
 
 ## What This Project Is
 
-ALiveMCP Remote Script is an Ableton Live Remote Script (Python) that exposes **232 LiveAPI tools** over a TCP socket on `127.0.0.1:9004`. Clients send newline-delimited JSON commands and receive JSON responses. The project is designed for use with AI agents (including Claude via MCP), algorithmic composition tools, and any external software that needs to control Ableton Live programmatically.
+ALiveMCP Remote Script is an Ableton Live Remote Script (Python) that exposes **230 LiveAPI tools** over a TCP socket on `127.0.0.1:9004`. Clients send newline-delimited JSON commands and receive JSON responses. The project is designed for use with AI agents (including Claude via MCP), algorithmic composition tools, and any external software that needs to control Ableton Live programmatically.
 
 ---
 
 ## Directory Map
 
-```
+```text
 alivemcp/
 ├── ALiveMCP_Remote/          # The Remote Script package — installed into Ableton
 │   ├── __init__.py            # Entry point: ALiveMCP class + create_instance()
@@ -51,7 +51,7 @@ alivemcp/
 
 ## How a Tool Call Works (End-to-End)
 
-```
+```text
 Client                 Socket Thread            Command Queue        Main Thread (update_display)
   |                         |                        |                        |
   |-- JSON + "\n" --------> |                        |                        |
@@ -65,7 +65,7 @@ Client                 Socket Thread            Command Queue        Main Thread
 
 Key constraint: **All LiveAPI calls must execute on the main thread** (the one that calls `update_display()`). Socket threads only enqueue and wait. This is why the queue exists — Ableton's Python API is not thread-safe.
 
-`update_display()` is called by Ableton at ~60 Hz and processes up to 5 commands per tick.
+`update_display()` is called by Ableton on its own schedule (measure it with the `get_tick_rate` tool) and processes up to 5 commands per tick.
 
 ---
 
@@ -100,31 +100,34 @@ Key constraint: **All LiveAPI calls must execute on the main thread** (the one t
 
 ## Key Constraints
 
-| Constraint                   | Detail                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Main thread only**         | Never call `self.song.*` from a socket thread. Use the queue.                                                                                                                                                                                                                                                                                                                   |
-| **300-line limit**           | Each `.py` file in `ALiveMCP_Remote/` must be ≤ 300 lines. Many files are already near the limit — split into a new mixin if needed.                                                                                                                                                                                                                                            |
-| **Single responsibility**    | Every `.py` file must have one well-defined concern. Mixed responsibilities must be split before merging — check existing mixin docstrings.                                                                                                                                                                                                                                     |
-| **Python 3.6+ syntax**       | Ableton Live 11 and 12 bundle Python 3.6.x. Avoid Python 3.8+ syntax (walrus operators, positional-only params). f-strings and type annotations are fine.                                                                                                                                                                                                                       |
-| **No external dependencies** | The Remote Script runs inside Ableton's bundled Python. Standard library only — no `pip install`.                                                                                                                                                                                                                                                                               |
-| **Localhost only**           | The socket binds to `127.0.0.1`, not `0.0.0.0`. Remote access requires an SSH tunnel or explicit reconfiguration.                                                                                                                                                                                                                                                               |
-| **`scene_index` alias**      | For clip-slot operations (`create_midi_clip`, `delete_clip`, `duplicate_clip`, `launch_clip`, `stop_clip`, `get_clip_info`, `set_clip_name`, `add_notes`), the canonical parameter is `clip_index`. Legacy clients sending `scene_index` are still supported via `PARAM_ALIASES` in `ALiveMCP_Remote/__init__.py`. **Do not remove this alias** — it is part of the public API. |
+| Constraint                       | Detail                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Main thread only**             | Never call `self.song.*` from a socket thread. Use the queue.                                                                                                                                                                                                                                                                                                                   |
+| **300-line limit**               | Each `.py` file in `ALiveMCP_Remote/` must be ≤ 300 lines. Many files are already near the limit — split into a new mixin if needed.                                                                                                                                                                                                                                            |
+| **Single responsibility**        | Every `.py` file must have one well-defined concern. Mixed responsibilities must be split before merging — check existing mixin docstrings.                                                                                                                                                                                                                                     |
+| **Python 3.7-compatible syntax** | Live bundles its own Python 3 (check the exact version with `health_check` → `python_version`). Live 11 support means keeping syntax 3.7-compatible: no walrus operators or positional-only params; ruff targets `py37`. f-strings and type annotations are fine.                                                                                                               |
+| **No external dependencies**     | The Remote Script runs inside Ableton's bundled Python. Standard library only — no `pip install`.                                                                                                                                                                                                                                                                               |
+| **Localhost only**               | The socket binds to `127.0.0.1`, not `0.0.0.0`. Remote access requires an SSH tunnel or explicit reconfiguration.                                                                                                                                                                                                                                                               |
+| **`scene_index` alias**          | For clip-slot operations (`create_midi_clip`, `delete_clip`, `duplicate_clip`, `launch_clip`, `stop_clip`, `get_clip_info`, `set_clip_name`, `add_notes`), the canonical parameter is `clip_index`. Legacy clients sending `scene_index` are still supported via `PARAM_ALIASES` in `ALiveMCP_Remote/__init__.py`. **Do not remove this alias** — it is part of the public API. |
 
 ---
 
 ## Protocol Quick Reference
 
 **Request:**
+
 ```json
 {"action": "set_tempo", "bpm": 128}
 ```
 
 **Success response:**
+
 ```json
 {"ok": true, "bpm": 128.0, "message": "Tempo set"}
 ```
 
 **Error response:**
+
 ```json
 {"ok": false, "error": "BPM must be between 20 and 999"}
 ```
@@ -135,7 +138,7 @@ Messages are newline-delimited (`\n`), UTF-8 encoded.
 
 ## Full Tool List
 
-See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for all 232 tools with parameters and response fields.
+See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for all 230 tools with parameters and response fields.
 
 For a navigable wiki index of tools, see [docs/wiki/INDEX.md](docs/wiki/INDEX.md).
 
@@ -145,10 +148,11 @@ For a quick list of tool names only, see [`ALiveMCP_Remote/tools/core/registry.p
 
 ## Dependency Maintenance
 
-**Last dep check: 2026-12-13**
+Last dep check: 2026-12-13
 
 At the start of any session, compare today's date to the timestamp above.
 If 15 or more days have passed:
+
 1. Run `pip list --outdated` in the venv and bump safe (non-major) versions in `pyproject.toml` and `requirements-dev.txt`
 2. Run `make test` to validate
 3. Commit with message `chore: update deps`

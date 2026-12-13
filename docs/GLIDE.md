@@ -34,3 +34,8 @@ target macro only; the rack's own macro mapping does the scaling.
 
 - `list_behaviors` shows Glide's setup steps and how many are active.
 - `get_active_behaviors` lists each Glide by track with its timing and state (`rest`, `engaging`, `engaged`, `releasing`).
+- `get_tick_rate` reports how often the script ticks, which is how often a sweep moves.
+
+## Observed behaviour
+
+On Live 12.4.17, sweeps sounded the same as drawn automation at 8, 1 and 0.25 bars, and one full fade leaves 2 undo steps (target, then trigger).
