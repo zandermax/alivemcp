@@ -1,74 +1,9 @@
 """
-Clip extras: annotations, fades, RAM mode, and follow actions.
+Clip extras: fades, RAM mode, and follow actions.
 """
 
 
 class ClipsExtrasMixin:
-    # ========================================================================
-    # CLIP ANNOTATIONS
-    # ========================================================================
-
-    def get_clip_annotation(self, track_index, clip_index):
-        """Get clip annotation text
-
-        See Also:
-            Wiki: docs/wiki/tools/get_clip_annotation.md
-
-        Args:
-            TODO: describe parameters.
-
-        Returns:
-            TODO: describe return value.
-
-        Raises:
-            TODO: exceptions raised."""
-        try:
-            track = self.song.tracks[track_index]
-            clip_slot = track.clip_slots[clip_index]
-
-            if not clip_slot.has_clip:
-                return {"ok": False, "error": "No clip in slot"}
-
-            clip = clip_slot.clip
-
-            if hasattr(clip, "annotation"):
-                return {"ok": True, "annotation": str(clip.annotation)}
-            else:
-                return {"ok": False, "error": "Clip annotation not available"}
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-
-    def set_clip_annotation(self, track_index, clip_index, annotation_text):
-        """Set clip annotation text
-
-        See Also:
-            Wiki: docs/wiki/tools/set_clip_annotation.md
-
-        Args:
-            TODO: describe parameters.
-
-        Returns:
-            TODO: describe return value.
-
-        Raises:
-            TODO: exceptions raised."""
-        try:
-            track = self.song.tracks[track_index]
-            clip_slot = track.clip_slots[clip_index]
-
-            if not clip_slot.has_clip:
-                return {"ok": False, "error": "No clip in slot"}
-
-            clip = clip_slot.clip
-
-            if hasattr(clip, "annotation"):
-                clip.annotation = str(annotation_text)
-                return {"ok": True, "annotation": str(clip.annotation)}
-            else:
-                return {"ok": False, "error": "Clip annotation not available"}
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-
     # ========================================================================
     # CLIP FADE IN/OUT
     # ========================================================================

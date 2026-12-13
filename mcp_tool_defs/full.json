@@ -795,27 +795,6 @@
     }
   ],
   [
-    "get_clip_annotation",
-    "Get annotation text for a clip.",
-    {
-      "properties": {
-        "clip_index": {
-          "description": "0-based scene index",
-          "type": "integer"
-        },
-        "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "track_index",
-        "clip_index"
-      ],
-      "type": "object"
-    }
-  ],
-  [
     "get_clip_automation_envelope",
     "Check whether an automation envelope exists for a device parameter in a clip.",
     {
@@ -1689,22 +1668,6 @@
   [
     "get_take_lanes",
     "Get all take lanes on a track. Requires Live 12+.",
-    {
-      "properties": {
-        "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "track_index"
-      ],
-      "type": "object"
-    }
-  ],
-  [
-    "get_track_annotation",
-    "Get the annotation text for a track.",
     {
       "properties": {
         "track_index": {
@@ -2702,32 +2665,6 @@
         "device_index",
         "chain_index",
         "solo"
-      ],
-      "type": "object"
-    }
-  ],
-  [
-    "set_clip_annotation",
-    "Set annotation text for a clip.",
-    {
-      "properties": {
-        "annotation_text": {
-          "description": "Annotation text",
-          "type": "string"
-        },
-        "clip_index": {
-          "description": "0-based scene index",
-          "type": "integer"
-        },
-        "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "track_index",
-        "clip_index",
-        "annotation_text"
       ],
       "type": "object"
     }
@@ -3835,27 +3772,6 @@
       "required": [
         "numerator",
         "denominator"
-      ],
-      "type": "object"
-    }
-  ],
-  [
-    "set_track_annotation",
-    "Set the annotation text for a track.",
-    {
-      "properties": {
-        "annotation_text": {
-          "description": "Annotation text",
-          "type": "string"
-        },
-        "track_index": {
-          "description": "0-based track index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "track_index",
-        "annotation_text"
       ],
       "type": "object"
     }

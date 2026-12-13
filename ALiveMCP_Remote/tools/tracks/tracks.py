@@ -1,5 +1,5 @@
 """
-Track management, routing, grouping, freeze/flatten, annotations, and delay operations.
+Track management, routing, grouping, freeze/flatten, and delay operations.
 """
 
 from .tracks_advanced import TracksAdvancedMixin

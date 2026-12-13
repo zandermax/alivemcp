@@ -1,42 +1,6 @@
 """
-Tests for ClipsMixin annotation, fades, RAM, and pitch/signature edge cases.
+Tests for ClipsMixin fades, RAM, and pitch/signature edge cases.
 """
-
-
-def test_get_clip_annotation_with_attr(tools, song):
-    song.tracks[0].clip_slots[0].clip.annotation = "hello"
-    result = tools.get_clip_annotation(0, 0)
-    assert result["ok"] is True
-    assert result["annotation"] == "hello"
-
-
-def test_get_clip_annotation_without_attr(tools, song):
-    del song.tracks[0].clip_slots[0].clip.annotation
-    result = tools.get_clip_annotation(0, 0)
-    assert result["ok"] is False
-
-
-def test_get_clip_annotation_no_clip(tools, song):
-    song.tracks[0].clip_slots[0].has_clip = False
-    result = tools.get_clip_annotation(0, 0)
-    assert result["ok"] is False
-
-
-def test_set_clip_annotation_with_attr(tools, song):
-    result = tools.set_clip_annotation(0, 0, "note")
-    assert result["ok"] is True
-
-
-def test_set_clip_annotation_without_attr(tools, song):
-    del song.tracks[0].clip_slots[0].clip.annotation
-    result = tools.set_clip_annotation(0, 0, "note")
-    assert result["ok"] is False
-
-
-def test_set_clip_annotation_no_clip(tools, song):
-    song.tracks[0].clip_slots[0].has_clip = False
-    result = tools.set_clip_annotation(0, 0, "note")
-    assert result["ok"] is False
 
 
 def test_get_clip_fade_in_with_attr(tools, song):
@@ -144,18 +108,6 @@ def test_set_clip_ram_mode_without_attr(tools, song):
 def test_set_clip_ram_mode_no_clip(tools, song):
     song.tracks[0].clip_slots[0].has_clip = False
     result = tools.set_clip_ram_mode(0, 0, True)
-    assert result["ok"] is False
-
-
-def test_get_clip_annotation_except_block(tools):
-    tools.song = None
-    result = tools.get_clip_annotation(0, 0)
-    assert result["ok"] is False
-
-
-def test_set_clip_annotation_except_block(tools):
-    tools.song = None
-    result = tools.set_clip_annotation(0, 0, "x")
     assert result["ok"] is False
 
 

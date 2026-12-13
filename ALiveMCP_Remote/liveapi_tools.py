@@ -62,7 +62,7 @@ class LiveAPITools(
 
     Composed from domain-specific mixins:
     - SessionTransportMixin: play/stop/record/tempo/transport/automation/metronome
-    - TracksMixin: create/delete/arm/solo/mute/routing/groups/freeze/annotations
+    - TracksMixin: create/delete/arm/solo/mute/routing/groups/freeze
     - TracksDevicesMixin: enriched track device parameters with display values
     - ClipsMixin: create/delete/launch/stop/looping/color/fades/follow actions
     - MidiMixin: add/remove/select notes, CC, program change

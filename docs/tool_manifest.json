@@ -4,8 +4,8 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-12-13T20:29:50.073402+00:00Z",
-  "tool_count": 233,
+  "generated_at": "2026-12-13T20:52:54.179534+00:00Z",
+  "tool_count": 229,
   "tools": [
     {
       "name": "add_device",
@@ -902,29 +902,6 @@
           "track_index",
           "device_index",
           "chain_index"
-        ]
-      }
-    },
-    {
-      "name": "get_clip_annotation",
-      "in_registry": true,
-      "in_mcp_defs": true,
-      "description": "Get annotation text for a clip.",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "track_index": {
-            "type": "integer",
-            "description": "0-based track index"
-          },
-          "clip_index": {
-            "type": "integer",
-            "description": "0-based scene index"
-          }
-        },
-        "required": [
-          "track_index",
-          "clip_index"
         ]
       }
     },
@@ -1908,24 +1885,6 @@
       "in_registry": true,
       "in_mcp_defs": true,
       "description": "Get all take lanes on a track. Requires Live 12+.",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "track_index": {
-            "type": "integer",
-            "description": "0-based track index"
-          }
-        },
-        "required": [
-          "track_index"
-        ]
-      }
-    },
-    {
-      "name": "get_track_annotation",
-      "in_registry": true,
-      "in_mcp_defs": true,
-      "description": "Get the annotation text for a track.",
       "schema": {
         "type": "object",
         "properties": {
@@ -3060,34 +3019,6 @@
           "device_index",
           "chain_index",
           "solo"
-        ]
-      }
-    },
-    {
-      "name": "set_clip_annotation",
-      "in_registry": true,
-      "in_mcp_defs": true,
-      "description": "Set annotation text for a clip.",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "track_index": {
-            "type": "integer",
-            "description": "0-based track index"
-          },
-          "clip_index": {
-            "type": "integer",
-            "description": "0-based scene index"
-          },
-          "annotation_text": {
-            "type": "string",
-            "description": "Annotation text"
-          }
-        },
-        "required": [
-          "track_index",
-          "clip_index",
-          "annotation_text"
         ]
       }
     },
@@ -4291,29 +4222,6 @@
         "required": [
           "numerator",
           "denominator"
-        ]
-      }
-    },
-    {
-      "name": "set_track_annotation",
-      "in_registry": true,
-      "in_mcp_defs": true,
-      "description": "Set the annotation text for a track.",
-      "schema": {
-        "type": "object",
-        "properties": {
-          "track_index": {
-            "type": "integer",
-            "description": "0-based track index"
-          },
-          "annotation_text": {
-            "type": "string",
-            "description": "Annotation text"
-          }
-        },
-        "required": [
-          "track_index",
-          "annotation_text"
         ]
       }
     },

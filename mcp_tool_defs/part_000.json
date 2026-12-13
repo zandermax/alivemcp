@@ -42,7 +42,7 @@
             "properties": {
               "pitch": {
                 "type": "integer",
-                "description": "MIDI note 0\u2013127"
+                "description": "MIDI note 0–127"
               },
               "start": {
                 "type": "number",
@@ -54,7 +54,7 @@
               },
               "velocity": {
                 "type": "integer",
-                "description": "Velocity 0\u2013127"
+                "description": "Velocity 0–127"
               }
             },
             "required": [
@@ -301,7 +301,7 @@
         },
         "scene_index": {
           "type": "integer",
-          "description": "0-based scene (row) index \u2014 slot must be empty"
+          "description": "0-based scene (row) index — slot must be empty"
         },
         "length": {
           "type": "number",
@@ -791,27 +791,6 @@
         "track_index",
         "device_index",
         "chain_index"
-      ]
-    }
-  ],
-  [
-    "get_clip_annotation",
-    "Get annotation text for a clip.",
-    {
-      "type": "object",
-      "properties": {
-        "track_index": {
-          "type": "integer",
-          "description": "0-based track index"
-        },
-        "clip_index": {
-          "type": "integer",
-          "description": "0-based scene index"
-        }
-      },
-      "required": [
-        "track_index",
-        "clip_index"
       ]
     }
   ],
@@ -1358,7 +1337,7 @@
   ],
   [
     "get_master_chain_summary",
-    "Get all devices on the master track with full enriched parameter lists in a single call \u2014 avoids multiple round-trips for mastering work.",
+    "Get all devices on the master track with full enriched parameter lists in a single call — avoids multiple round-trips for mastering work.",
     {
       "type": "object",
       "properties": {}
@@ -1703,22 +1682,6 @@
     }
   ],
   [
-    "get_track_annotation",
-    "Get the annotation text for a track.",
-    {
-      "type": "object",
-      "properties": {
-        "track_index": {
-          "type": "integer",
-          "description": "0-based track index"
-        }
-      },
-      "required": [
-        "track_index"
-      ]
-    }
-  ],
-  [
     "get_track_available_input_routing_types",
     "List available input routing type names for a track.",
     {
@@ -1752,7 +1715,7 @@
   ],
   [
     "get_track_chain_summary",
-    "Get all devices on any track with full enriched parameter lists in a single call \u2014 lets the AI read the entire device chain in one round trip.",
+    "Get all devices on any track with full enriched parameter lists in a single call — lets the AI read the entire device chain in one round trip.",
     {
       "type": "object",
       "properties": {
@@ -2569,11 +2532,11 @@
         },
         "cc_number": {
           "type": "integer",
-          "description": "CC number 0\u2013127"
+          "description": "CC number 0–127"
         },
         "cc_value": {
           "type": "integer",
-          "description": "CC value 0\u2013127"
+          "description": "CC value 0–127"
         },
         "channel": {
           "type": "integer",
@@ -2599,7 +2562,7 @@
         },
         "program_number": {
           "type": "integer",
-          "description": "Program number 0\u2013127"
+          "description": "Program number 0–127"
         },
         "channel": {
           "type": "integer",
@@ -2703,32 +2666,6 @@
         "device_index",
         "chain_index",
         "solo"
-      ]
-    }
-  ],
-  [
-    "set_clip_annotation",
-    "Set annotation text for a clip.",
-    {
-      "type": "object",
-      "properties": {
-        "track_index": {
-          "type": "integer",
-          "description": "0-based track index"
-        },
-        "clip_index": {
-          "type": "integer",
-          "description": "0-based scene index"
-        },
-        "annotation_text": {
-          "type": "string",
-          "description": "Annotation text"
-        }
-      },
-      "required": [
-        "track_index",
-        "clip_index",
-        "annotation_text"
       ]
     }
   ],
@@ -2852,15 +2789,15 @@
         },
         "action_A": {
           "type": "integer",
-          "description": "Follow action A code (0\u20138)"
+          "description": "Follow action A code (0–8)"
         },
         "action_B": {
           "type": "integer",
-          "description": "Follow action B code (0\u20138)"
+          "description": "Follow action B code (0–8)"
         },
         "chance_A": {
           "type": "number",
-          "description": "Probability for action A, 0.0\u20131.0 (default 1.0)"
+          "description": "Probability for action A, 0.0–1.0 (default 1.0)"
         }
       },
       "required": [
@@ -2939,7 +2876,7 @@
         },
         "amount": {
           "type": "number",
-          "description": "Groove amount 0.0\u20131.0"
+          "description": "Groove amount 0.0–1.0"
         }
       },
       "required": [
@@ -3251,7 +3188,7 @@
         },
         "warp_mode": {
           "type": "integer",
-          "description": "Warp mode 0\u20135"
+          "description": "Warp mode 0–5"
         }
       },
       "required": [
@@ -3456,7 +3393,7 @@
       "properties": {
         "amount": {
           "type": "number",
-          "description": "Groove amount 0.0\u20131.0"
+          "description": "Groove amount 0.0–1.0"
         }
       },
       "required": [
@@ -3588,7 +3525,7 @@
       "properties": {
         "volume": {
           "type": "number",
-          "description": "Volume 0.0\u20131.0"
+          "description": "Volume 0.0–1.0"
         }
       },
       "required": [
@@ -3620,7 +3557,7 @@
       "properties": {
         "volume": {
           "type": "number",
-          "description": "Volume 0.0\u20131.0"
+          "description": "Volume 0.0–1.0"
         }
       },
       "required": [
@@ -3688,7 +3625,7 @@
         },
         "volume": {
           "type": "number",
-          "description": "Volume 0.0\u20131.0"
+          "description": "Volume 0.0–1.0"
         }
       },
       "required": [
@@ -3804,13 +3741,13 @@
   ],
   [
     "set_tempo",
-    "Set the session tempo. Valid range: 20\u2013999 BPM.",
+    "Set the session tempo. Valid range: 20–999 BPM.",
     {
       "type": "object",
       "properties": {
         "bpm": {
           "type": "number",
-          "description": "Tempo in BPM (20\u2013999)"
+          "description": "Tempo in BPM (20–999)"
         }
       },
       "required": [
@@ -3826,7 +3763,7 @@
       "properties": {
         "numerator": {
           "type": "integer",
-          "description": "Numerator (1\u201399)"
+          "description": "Numerator (1–99)"
         },
         "denominator": {
           "type": "integer",

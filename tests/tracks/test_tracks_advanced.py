@@ -1,5 +1,5 @@
 """
-Tests for TracksMixin advanced methods: groups, freeze/flatten, annotations, delay.
+Tests for TracksMixin advanced methods: groups, freeze/flatten, delay.
 """
 
 from unittest.mock import MagicMock
@@ -151,42 +151,6 @@ def test_flatten_track_exception(tools, song):
     assert result["ok"] is False
 
 
-def test_get_track_annotation_with_attr(tools, song):
-    song.tracks[0].annotation = "my note"
-    result = tools.get_track_annotation(0)
-    assert result["ok"] is True
-    assert result["annotation"] == "my note"
-
-
-def test_get_track_annotation_without_attr(tools, song):
-    del song.tracks[0].annotation
-    result = tools.get_track_annotation(0)
-    assert result["ok"] is False
-
-
-def test_get_track_annotation_exception(tools, song):
-    song.tracks = None
-    result = tools.get_track_annotation(0)
-    assert result["ok"] is False
-
-
-def test_set_track_annotation_with_attr(tools, song):
-    result = tools.set_track_annotation(0, "note text")
-    assert result["ok"] is True
-
-
-def test_set_track_annotation_without_attr(tools, song):
-    del song.tracks[0].annotation
-    result = tools.set_track_annotation(0, "note text")
-    assert result["ok"] is False
-
-
-def test_set_track_annotation_exception(tools, song):
-    song.tracks[0].annotation = MagicMock(side_effect=Exception("x"))
-    result = tools.set_track_annotation(0, "note text")
-    assert result["ok"] is True
-
-
 def test_get_track_delay_with_attr(tools, song):
     song.tracks[0].delay = 0.0
     result = tools.get_track_delay(0)
@@ -245,12 +209,6 @@ def test_ungroup_track_except_block(tools):
 def test_unfreeze_track_except_block(tools):
     tools.song = None
     result = tools.unfreeze_track(0)
-    assert result["ok"] is False
-
-
-def test_set_track_annotation_except_block(tools):
-    tools.song = None
-    result = tools.set_track_annotation(0, "text")
     assert result["ok"] is False
 
 

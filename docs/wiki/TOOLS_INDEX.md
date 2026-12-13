@@ -302,16 +302,6 @@ Generated: 2026-05-13
 - get_scene_color
 - set_scene_color
 
-## Track Annotations
-
-- get_track_annotation
-- set_track_annotation
-
-## Clip Annotations
-
-- get_clip_annotation
-- set_clip_annotation
-
 ## Track Delay Compensation
 
 - get_track_delay

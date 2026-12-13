@@ -224,12 +224,6 @@ AVAILABLE_TOOLS = [
     # Scene Color (2 tools)
     "get_scene_color",
     "set_scene_color",
-    # Track Annotations (2 tools)
-    "get_track_annotation",
-    "set_track_annotation",
-    # Clip Annotations (2 tools)
-    "get_clip_annotation",
-    "set_clip_annotation",
     # Track Delay Compensation (2 tools)
     "get_track_delay",
     "set_track_delay",

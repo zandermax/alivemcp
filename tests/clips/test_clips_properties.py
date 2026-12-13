@@ -1,5 +1,5 @@
 """
-Tests for ClipsMixin clip properties (looping, markers, color, annotation, fades, RAM).
+Tests for ClipsMixin clip properties (looping, markers, color, fades, RAM).
 """
 
 from unittest.mock import MagicMock
