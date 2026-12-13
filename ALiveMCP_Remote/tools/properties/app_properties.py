@@ -6,10 +6,11 @@ This file composes smaller mixins to keep each module under the
 """
 
 from .app_info import AppInfoMixin
+from .app_introspection import AppIntrospectionMixin
 from .app_misc_properties import AppMiscPropertiesMixin
 
 
-class AppPropertiesMixin(AppInfoMixin, AppMiscPropertiesMixin):
+class AppPropertiesMixin(AppInfoMixin, AppIntrospectionMixin, AppMiscPropertiesMixin):
     """Aggregate application and miscellaneous property mixins."""
 
     pass

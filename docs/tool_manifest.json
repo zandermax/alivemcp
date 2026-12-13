@@ -4,14 +4,14 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-05-16T16:51:08.071807+00:00Z",
-  "tool_count": 230,
+  "generated_at": "2026-12-13T19:27:22.433640+00:00Z",
+  "tool_count": 231,
   "tools": [
     {
       "name": "add_device",
       "in_registry": true,
       "in_mcp_defs": true,
-      "description": "Request adding a device to a track by name.",
+      "description": "Add a named device from the Live browser onto a track. Delegates to load_device_from_browser.",
       "schema": {
         "type": "object",
         "properties": {
@@ -21,7 +21,7 @@
           },
           "device_name": {
             "type": "string",
-            "description": "Device name to add"
+            "description": "Device name (case-insensitive, exact or unique substring)"
           }
         },
         "required": [
@@ -2332,6 +2332,28 @@
       }
     },
     {
+      "name": "introspect_live_class",
+      "in_registry": true,
+      "in_mcp_defs": true,
+      "description": "List the members Live's Python API exposes on a class or module (properties with settable flag, methods, classes, constants), read from the running Live. Use it to check whether a member exists or is writable in this Live version.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "class_path": {
+            "type": "string",
+            "description": "Dotted path under the Live module, e.g. 'Device.Device', 'Chain.Chain', or a module such as 'Device' to list its classes"
+          },
+          "name_filter": {
+            "type": "string",
+            "description": "Optional case-insensitive substring to filter member names"
+          }
+        },
+        "required": [
+          "class_path"
+        ]
+      }
+    },
+    {
       "name": "is_max_device",
       "in_registry": true,
       "in_mcp_defs": true,
@@ -2455,7 +2477,7 @@
       "name": "load_device_from_browser",
       "in_registry": true,
       "in_mcp_defs": true,
-      "description": "Load a device from the browser onto a track by name.",
+      "description": "Load a named device from the Live browser onto a track. Searches audio_effects, instruments, midi_effects, drums, sounds, user_library, and plugins. Case-insensitive; exact match preferred, then unique substring.",
       "schema": {
         "type": "object",
         "properties": {
@@ -2465,7 +2487,20 @@
           },
           "device_name": {
             "type": "string",
-            "description": "Device name"
+            "description": "Device name (case-insensitive, exact or unique substring)"
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional browser category hint to search first: audio_effects, instruments, midi_effects, drums, sounds, user_library, plugins",
+            "enum": [
+              "audio_effects",
+              "instruments",
+              "midi_effects",
+              "drums",
+              "sounds",
+              "user_library",
+              "plugins"
+            ]
           }
         },
         "required": [

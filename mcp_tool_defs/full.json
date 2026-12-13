@@ -4360,5 +4360,25 @@
       ],
       "type": "object"
     }
+  ],
+  [
+    "introspect_live_class",
+    "List the members Live's Python API exposes on a class or module (properties with settable flag, methods, classes, constants), read from the running Live. Use it to check whether a member exists or is writable in this Live version.",
+    {
+      "type": "object",
+      "properties": {
+        "class_path": {
+          "type": "string",
+          "description": "Dotted path under the Live module, e.g. 'Device.Device', 'Chain.Chain', or a module such as 'Device' to list its classes"
+        },
+        "name_filter": {
+          "type": "string",
+          "description": "Optional case-insensitive substring to filter member names"
+        }
+      },
+      "required": [
+        "class_path"
+      ]
+    }
   ]
 ]

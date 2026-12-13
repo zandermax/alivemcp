@@ -5,6 +5,7 @@ Generated inventory of available tools exposed by ALiveMCP (from `ALiveMCP_Remot
 Generated: 2026-05-13
 
 ## Session control
+
 - ping
 - health_check
 - start_playback
@@ -23,6 +24,7 @@ Generated: 2026-05-13
 - redo
 
 ## Transport
+
 - jump_to_time
 - get_current_time
 - set_arrangement_overdub
@@ -33,6 +35,7 @@ Generated: 2026-05-13
 - nudge_down
 
 ## Automation
+
 - re_enable_automation
 - get_session_automation_record
 - set_session_automation_record
@@ -41,9 +44,11 @@ Generated: 2026-05-13
 - capture_midi
 
 ## Track lookup
+
 - get_track_index_by_name
 
 ## Track management
+
 - create_midi_track
 - create_audio_track
 - create_return_track
@@ -59,6 +64,7 @@ Generated: 2026-05-13
 - set_track_color
 
 ## Track extras
+
 - set_track_fold_state
 - set_track_input_routing
 - set_track_output_routing
@@ -66,6 +72,7 @@ Generated: 2026-05-13
 - get_track_sends
 
 ## Clip operations
+
 - create_midi_clip
 - delete_clip
 - duplicate_clip
@@ -76,6 +83,7 @@ Generated: 2026-05-13
 - set_clip_name
 
 ## Clip extras
+
 - set_clip_looping
 - set_clip_loop_start
 - set_clip_loop_end
@@ -88,22 +96,26 @@ Generated: 2026-05-13
 - set_clip_signature_numerator
 
 ## MIDI notes
+
 - add_notes
 - get_clip_notes
 - remove_notes
 
 ## MIDI extras
+
 - select_all_notes
 - deselect_all_notes
 - replace_selected_notes
 - get_notes_extended
 
 ## Devices
+
 - add_device
 - get_track_devices
 - set_device_param
 
 ## Device extras
+
 - set_device_on_off
 - get_device_parameters
 - get_device_parameter_by_name
@@ -115,6 +127,7 @@ Generated: 2026-05-13
 - randomize_device
 
 ## Scenes
+
 - create_scene
 - delete_scene
 - duplicate_scene
@@ -123,6 +136,7 @@ Generated: 2026-05-13
 - get_scene_info
 
 ## Groove & Quantize
+
 - set_clip_groove_amount
 - quantize_clip
 - quantize_clip_pitch
@@ -130,12 +144,14 @@ Generated: 2026-05-13
 - set_groove_amount
 
 ## Monitoring & Input
+
 - set_track_current_monitoring_state
 - get_track_available_input_routing_types
 - get_track_available_output_routing_types
 - get_track_input_routing_type
 
 ## Project & Arrangement
+
 - get_project_root_folder
 - trigger_session_record
 - get_can_jump_to_next_cue
@@ -144,12 +160,14 @@ Generated: 2026-05-13
 - jump_to_prev_cue
 
 ## Browser operations
+
 - browse_devices
 - browse_plugins
 - load_device_from_browser
 - get_browser_items
 
 ## Loop & Locator operations
+
 - set_loop_enabled
 - get_loop_enabled
 - create_locator
@@ -158,26 +176,30 @@ Generated: 2026-05-13
 - jump_by_amount
 
 ## Clip color
+
 - set_clip_color
 
 ## Track routing extras
+
 - get_track_output_routing
 - set_track_input_sub_routing
 - set_track_output_sub_routing
 
 ## Max for Live (M4L)
+
 - is_max_device
 - get_m4l_devices
 - get_m4l_param_by_name
 - get_m4l_param_by_name
 - get_cv_tools_devices
- - is_max_device
- - get_m4l_devices
- - set_device_parameter_by_name
- - get_m4l_param_by_name
- - get_cv_tools_devices
+- is_max_device
+- get_m4l_devices
+- set_device_parameter_by_name
+- get_m4l_param_by_name
+- get_cv_tools_devices
 
 ## Master Track Control
+
 - get_master_track_info
 - set_master_volume
 - set_master_pan
@@ -189,17 +211,20 @@ Generated: 2026-05-13
 - get_master_chain_summary
 
 ## Track Device Parameters — Enriched
+
 - get_track_device_params
 - set_track_device_param
 - set_track_device_param_by_name
 - get_track_chain_summary
 
 ## Return Track Operations
+
 - get_return_track_count
 - get_return_track_info
 - set_return_track_volume
 
 ## Audio Clip Operations
+
 - get_clip_warp_mode
 - set_clip_warp_mode
 - get_clip_file_path
@@ -207,36 +232,43 @@ Generated: 2026-05-13
 - get_warp_markers
 
 ## Follow Actions
+
 - get_clip_follow_action
 - set_clip_follow_action
 - set_follow_action_time
 
 ## Crossfader
+
 - get_crossfader_assignment
 - set_crossfader_assignment
 - get_crossfader_position
 
 ## Track Groups
+
 - create_group_track
 - group_tracks
 - get_track_is_grouped
 - ungroup_track
 
 ## View/Navigation
+
 - show_clip_view
 - show_arrangement_view
 - focus_track
 - scroll_view_to_time
 
 ## Color Utilities
+
 - get_clip_color
 - get_track_color
 
 ## Groove Pool
+
 - get_groove_pool_grooves
 - set_clip_groove
 
 ## Rack/Chain Operations
+
 - get_device_chains
 - get_chain_devices
 - get_rack_contents
@@ -244,6 +276,7 @@ Generated: 2026-05-13
 - set_chain_solo
 
 ## Clip Automation Envelopes
+
 - get_clip_automation_envelope
 - create_automation_envelope
 - clear_automation_envelope
@@ -252,63 +285,77 @@ Generated: 2026-05-13
 - get_automation_envelope_values
 
 ## Track Freeze/Flatten
+
 - freeze_track
 - unfreeze_track
 - flatten_track
 
 ## Clip Fade In/Out
+
 - get_clip_fade_in
 - set_clip_fade_in
 - get_clip_fade_out
 - set_clip_fade_out
 
 ## Scene Color
+
 - get_scene_color
 - set_scene_color
 
 ## Track Annotations
+
 - get_track_annotation
 - set_track_annotation
 
 ## Clip Annotations
+
 - get_clip_annotation
 - set_clip_annotation
 
 ## Track Delay Compensation
+
 - get_track_delay
 - set_track_delay
 
 ## Arrangement View Clips
+
 - get_arrangement_clips
 - duplicate_to_arrangement
 - consolidate_clip
 
 ## Plugin Window Control
+
 - show_plugin_window
 - hide_plugin_window
 
 ## Metronome Volume
+
 - get_metronome_volume
 - set_metronome_volume
 
 ## MIDI CC/Program Change
+
 - send_midi_cc
 - send_program_change
 
 ## Sample/Simpler Operations
+
 - get_sample_length
 - get_sample_playback_mode
 - set_sample_playback_mode
 
 ## Clip RAM Mode
+
 - get_clip_ram_mode
 - set_clip_ram_mode
 
 ## Device Utilities
+
 - get_device_class_name
 - get_device_type
 
 ## Take Lanes (Live 12)
+
 - get_take_lanes
 - create_take_lane
 - get_take_lane_name
@@ -319,16 +366,20 @@ Generated: 2026-05-13
 - delete_take_lane
 
 ## Application Methods (Live 12)
+
 - get_build_id
 - get_variant
 - show_message_box
+- introspect_live_class
 - get_application_version
 
 ## Device Parameter Display Values (Live 12)
+
 - get_device_param_display_value
 - get_all_param_display_values
 
 ## Missing Track/Clip/Scene Properties
+
 - get_clip_start_time
 - set_clip_start_time
 - get_track_is_foldable

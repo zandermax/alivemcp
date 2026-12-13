@@ -173,6 +173,7 @@
 - [set_clip_start_time](tools/properties/set_clip_start_time.md)
 - [set_record_mode](tools/properties/set_record_mode.md)
 - [show_message_box](tools/properties/show_message_box.md)
+- [introspect_live_class](tools/properties/introspect_live_class.md)
 
 ## scenes
 
