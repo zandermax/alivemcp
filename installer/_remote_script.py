@@ -79,7 +79,9 @@ def _warn_if_stale_copy(dest):
     installed = read_script_version(dest)
     repo = read_script_version(REMOTE_SCRIPT_SRC)
     if installed != repo:
-        warn(f"Installed copy is version {installed or 'unknown'}; this repo is {repo or 'unknown'}.")
+        warn(
+            f"Installed copy is version {installed or 'unknown'}; this repo is {repo or 'unknown'}."
+        )
         warn("Live runs the installed copy, so repo changes are not active until you reinstall.")
 
 

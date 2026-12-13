@@ -1,156 +1,207 @@
 #!/usr/bin/env python3
-"""Generate tool manifest from code and wiki.
+"""Keep the MCP tool definitions in mcp_tool_defs/ in sync with the tool registry.
 
-Basic, code-first generator that extracts exported tool names from
-`ALiveMCP_Remote/tools/core/registry.py`, collects docstrings from
-`ALiveMCP_Remote/tools/`, and merges with YAML frontmatter found under
-`docs/wiki/tools/` when present.
+Registry tools without a definition get one generated from their wiki page
+(description and parameters). Definitions for tools no longer in the registry
+are dropped. Existing definitions are never rewritten, so hand-tuned
+descriptions and schemas survive.
 
 Usage:
-  python3 scripts/generate_from_wiki.py --check
-  python3 scripts/generate_from_wiki.py --apply --output-dir mcp_tool_defs --manifest docs/tool_manifest.json
+  python3 scripts/generate_from_wiki.py --check   # exit 1 if definitions would change
+  python3 scripts/generate_from_wiki.py --apply   # write mcp_tool_defs/ parts, index and full.json
 """
 
 import argparse
 import ast
 import json
 import os
+import re
 import sys
-from collections import OrderedDict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REGISTRY = os.path.join(ROOT, "ALiveMCP_Remote", "tools", "core", "registry.py")
+WIKI_ROOT = os.path.join(ROOT, "docs", "wiki", "tools")
+CHUNK_SIZE = 200
+
+_PARAM_RE = re.compile(r"^-\s+`(\w+)`\s*\(([^)]*)\)\s*(?:[:—–-]\s*(.*))?$")
+_TYPES = {
+    "int": "integer",
+    "integer": "integer",
+    "float": "number",
+    "number": "number",
+    "str": "string",
+    "string": "string",
+    "bool": "boolean",
+    "boolean": "boolean",
+    "list": "array",
+    "array": "array",
+    "dict": "object",
+    "object": "object",
+}
 
 
-def load_available_tools(registry_path):
-    if not os.path.exists(registry_path):
-        return []
-    src = open(registry_path, encoding="utf-8").read()
-    tree = ast.parse(src, registry_path)
+def load_available_tools(registry_path=REGISTRY):
+    """AVAILABLE_TOOLS from the registry, read without importing it."""
+    tree = ast.parse(open(registry_path, encoding="utf-8").read(), registry_path)
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name) and target.id == "AVAILABLE_TOOLS":
-                    try:
-                        return ast.literal_eval(node.value)
-                    except Exception:
-                        pass
+                    return list(ast.literal_eval(node.value))
     return []
 
 
-def collect_code_tools(tools_root):
-    tools = OrderedDict()
-    for root, _, files in os.walk(tools_root):
-        for fn in files:
-            if not fn.endswith(".py"):
-                continue
-            path = os.path.join(root, fn)
-            try:
-                src = open(path, encoding="utf-8").read()
-                tree = ast.parse(src, path)
-            except Exception:
-                continue
-            for node in ast.walk(tree):
-                if isinstance(node, ast.FunctionDef):
-                    tools[node.name] = {
-                        "file": os.path.relpath(path),
-                        "docstring": ast.get_docstring(node),
-                    }
-    return tools
-
-
-def parse_frontmatter(md_path):
-    try:
-        s = open(md_path, encoding="utf-8").read()
-    except Exception:
-        return {}
-    if not s.lstrip().startswith("---"):
-        return {}
-    parts = s.split("---", 2)
-    if len(parts) < 3:
-        return {}
-    fm = parts[1]
-    data = {}
-    for line in fm.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if ":" in line:
-            k, v = line.split(":", 1)
-            data[k.strip()] = v.strip().strip("\"'")
-    return data
-
-
-def collect_wiki_pages(wiki_root):
+def collect_wiki_pages(wiki_root=WIKI_ROOT):
+    """Map tool name -> wiki page text for every page under docs/wiki/tools."""
     pages = {}
-    if not os.path.isdir(wiki_root):
-        return pages
     for root, _, files in os.walk(wiki_root):
         for fn in files:
-            if not fn.endswith(".md"):
-                continue
-            path = os.path.join(root, fn)
-            slug = os.path.splitext(os.path.relpath(path, wiki_root))[0].replace("\\", "/")
-            pages[slug] = parse_frontmatter(path)
+            if fn.endswith(".md"):
+                with open(os.path.join(root, fn), encoding="utf-8") as f:
+                    pages[os.path.splitext(fn)[0]] = f.read()
     return pages
 
 
-def build_manifest(available, code_tools, wiki_pages):
-    manifest = OrderedDict()
-    for name in available:
-        entry = {
-            "name": name,
-            "docstring": None,
-            "defined_in": None,
-            "wiki_frontmatter": None,
-        }
-        ct = code_tools.get(name)
-        if ct:
-            entry["docstring"] = ct.get("docstring")
-            entry["defined_in"] = ct.get("file")
-        # find wiki page by slug or name
-        wiki_entry = wiki_pages.get(name) or wiki_pages.get(name.lower())
-        entry["wiki_frontmatter"] = wiki_entry
-        manifest[name] = entry
-    return manifest
+def _split_frontmatter(text):
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text
+    meta = {}
+    for line in parts[1].splitlines():
+        if ":" in line:
+            key, value = line.split(":", 1)
+            meta[key.strip()] = value.strip().strip("\"'")
+    return meta, parts[2]
 
 
-def write_outputs(manifest, output_dir, manifest_path, apply):
-    data = list(manifest.values())
-    if apply:
-        os.makedirs(output_dir, exist_ok=True)
-        full_path = os.path.join(output_dir, "full.json")
-        with open(full_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, sort_keys=True)
-        if manifest_path:
-            with open(manifest_path, "w", encoding="utf-8") as f:
-                json.dump({"tools": data}, f, indent=2, sort_keys=True)
-        print("Wrote outputs to", output_dir)
-    else:
-        print(json.dumps({"tools": data}, indent=2)[:32768])
+def parse_description(text):
+    """Frontmatter summary, else a **Summary:** line, else the first prose line after the title."""
+    meta, body = _split_frontmatter(text)
+    if meta.get("summary"):
+        return meta["summary"]
+    lines = [line.strip() for line in body.splitlines()]
+    for line in lines:
+        if line.startswith("**Summary:**"):
+            return line[len("**Summary:**") :].strip()
+    prose = [
+        line
+        for line in lines
+        if line and not line.startswith(("#", "**", "-", "`", "{", "Parameters", "Returns"))
+    ]
+    if len(prose) >= 2:
+        return prose[1]  # prose[0] is the short title line under the heading
+    return prose[0] if prose else ""
+
+
+def parse_parameters(text):
+    """JSON schema from the bullet list under the Parameters heading."""
+    _, body = _split_frontmatter(text)
+    properties, required, in_params = {}, [], False
+    for raw in body.splitlines():
+        line = raw.strip()
+        if line.lstrip("*").startswith("Parameters"):
+            in_params = "none" not in line.lower()
+            continue
+        if not in_params:
+            continue
+        if not line:
+            continue
+        match = _PARAM_RE.match(line)
+        if not match:
+            if not line.startswith("-"):
+                in_params = False
+            continue
+        name, type_text, desc = match.group(1), match.group(2).lower(), match.group(3) or ""
+        base = type_text.split(",")[0].strip()
+        prop = {"type": _TYPES.get(base, "string")}
+        if desc:
+            prop["description"] = desc.strip()
+        properties[name] = prop
+        if "optional" not in type_text:
+            required.append(name)
+    schema = {"type": "object", "properties": properties}
+    if required:
+        schema["required"] = required
+    return schema
+
+
+def definition_from_wiki(name, text):
+    """[name, description, schema] built from one wiki page."""
+    return [name, parse_description(text) or name, parse_parameters(text)]
+
+
+def load_defs(defs_dir):
+    """Current definitions, in part order."""
+    with open(os.path.join(defs_dir, "index.json"), encoding="utf-8") as f:
+        index = json.load(f)
+    defs = []
+    for part in index.get("parts", []):
+        with open(os.path.join(defs_dir, part), encoding="utf-8") as f:
+            defs.extend(json.load(f))
+    return defs
+
+
+def sync_defs(current, available, pages):
+    """Drop definitions not in the registry; add wiki-generated ones for missing tools."""
+    registry = set(available)
+    kept = [d for d in current if d[0] in registry]
+    have = {d[0] for d in kept}
+    missing = [name for name in available if name not in have]
+    unresolved = [name for name in missing if name not in pages]
+    added = [definition_from_wiki(name, pages[name]) for name in missing if name in pages]
+    return kept + added, missing, unresolved
+
+
+def write_defs(defs_dir, defs):
+    """Write parts, index.json and full.json in the runtime tool-definition format."""
+    parts = []
+    for i in range(0, len(defs), CHUNK_SIZE):
+        name = f"part_{i // CHUNK_SIZE:03d}.json"
+        with open(os.path.join(defs_dir, name), "w", encoding="utf-8") as f:
+            f.write(json.dumps(defs[i : i + CHUNK_SIZE], indent=2, ensure_ascii=False) + "\n")
+        parts.append(name)
+    with open(os.path.join(defs_dir, "index.json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps({"parts": parts, "count": len(defs)}, indent=2) + "\n")
+    with open(os.path.join(defs_dir, "full.json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps(defs, indent=2) + "\n")
 
 
 def main(argv):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="mcp_tool_defs")
-    parser.add_argument("--manifest", default="docs/tool_manifest.json")
-    parser.add_argument("--check", action="store_true", help="Alias for dry-run (no --apply).")
-    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--output-dir", default=os.path.join(ROOT, "mcp_tool_defs"))
+    parser.add_argument(
+        "--manifest", help="Ignored; the manifest is owned by generate_tool_manifest.py"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Exit 1 if definitions would change")
+    mode.add_argument("--apply", action="store_true", help="Write updated definitions")
     args = parser.parse_args(argv)
 
-    if args.check and args.apply:
-        print("Cannot use --check with --apply", file=sys.stderr)
-        return 2
+    current = load_defs(args.output_dir)
+    synced, missing, unresolved = sync_defs(current, load_available_tools(), collect_wiki_pages())
+    removed = sorted({d[0] for d in current} - {d[0] for d in synced})
+    for name in unresolved:
+        print(f"No wiki page to generate a definition from: {name}", file=sys.stderr)
+    for name in missing:
+        if name not in unresolved:
+            print(f"Missing definition, generated from wiki: {name}")
+    for name in removed:
+        print(f"Definition for unregistered tool removed: {name}")
 
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    registry_path = os.path.join(repo_root, "ALiveMCP_Remote", "tools", "core", "registry.py")
-    tools_root = os.path.join(repo_root, "ALiveMCP_Remote", "tools")
-    wiki_root = os.path.join(repo_root, "docs", "wiki", "tools")
-
-    available = load_available_tools(registry_path)
-    code_tools = collect_code_tools(tools_root)
-    wiki_pages = collect_wiki_pages(wiki_root)
-
-    manifest = build_manifest(available, code_tools, wiki_pages)
-    write_outputs(manifest, args.output_dir, args.manifest, args.apply)
+    changed = synced != current
+    if args.apply:
+        if changed:
+            write_defs(args.output_dir, synced)
+        print(f"MCP tool definitions: {len(synced)} ({'updated' if changed else 'unchanged'})")
+        return 1 if unresolved else 0
+    if changed or unresolved:
+        print("MCP tool definitions are out of sync; run with --apply", file=sys.stderr)
+        return 1
+    print(f"MCP tool definitions in sync ({len(synced)} tools)")
+    return 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
