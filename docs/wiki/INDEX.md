@@ -86,6 +86,7 @@
 ## custom
 
 - [get_active_behaviors](tools/custom/get_active_behaviors.md)
+- [get_tick_rate](tools/custom/get_tick_rate.md)
 - [introspect_live_class](tools/custom/introspect_live_class.md)
 - [list_behaviors](tools/custom/list_behaviors.md)
 

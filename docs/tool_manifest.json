@@ -4,8 +4,8 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-12-13T20:52:54.179534+00:00Z",
-  "tool_count": 229,
+  "generated_at": "2026-12-13T20:54:39.652639+00:00Z",
+  "tool_count": 230,
   "tools": [
     {
       "name": "add_device",
@@ -1896,6 +1896,16 @@
         "required": [
           "track_index"
         ]
+      }
+    },
+    {
+      "name": "get_tick_rate",
+      "in_registry": true,
+      "in_mcp_defs": true,
+      "description": "Measure how often Live calls the Remote Script's update_display() tick.",
+      "schema": {
+        "type": "object",
+        "properties": {}
       }
     },
     {

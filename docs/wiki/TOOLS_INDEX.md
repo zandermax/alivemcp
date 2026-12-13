@@ -385,3 +385,4 @@ Generated: 2026-05-13
 - introspect_live_class
 - list_behaviors
 - get_active_behaviors
+- get_tick_rate

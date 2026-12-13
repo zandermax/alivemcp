@@ -3775,5 +3775,68 @@
         "denominator"
       ]
     }
+  ],
+  [
+    "set_track_color",
+    "Set a track's color using an Ableton color index.",
+    {
+      "type": "object",
+      "properties": {
+        "track_index": {
+          "type": "integer",
+          "description": "0-based track index"
+        },
+        "color_index": {
+          "type": "integer",
+          "description": "Ableton color index"
+        }
+      },
+      "required": [
+        "track_index",
+        "color_index"
+      ]
+    }
+  ],
+  [
+    "set_track_current_monitoring_state",
+    "Set track monitoring state: 0=In, 1=Auto, 2=Off.",
+    {
+      "type": "object",
+      "properties": {
+        "track_index": {
+          "type": "integer",
+          "description": "0-based track index"
+        },
+        "state": {
+          "type": "integer",
+          "description": "0=In, 1=Auto, 2=Off"
+        }
+      },
+      "required": [
+        "track_index",
+        "state"
+      ]
+    }
+  ],
+  [
+    "set_track_delay",
+    "Set a track's delay compensation in samples.",
+    {
+      "type": "object",
+      "properties": {
+        "track_index": {
+          "type": "integer",
+          "description": "0-based track index"
+        },
+        "delay_samples": {
+          "type": "number",
+          "description": "Delay in samples"
+        }
+      },
+      "required": [
+        "track_index",
+        "delay_samples"
+      ]
+    }
   ]
 ]

@@ -7,7 +7,7 @@ Author: Claude Code
 License: GPL-3.0
 """
 
-__version__ = "1.9.0"
+__version__ = "1.10.0"
 
 import socket  # noqa: F401 - re-exported so tests can patch ALiveMCP_Remote.socket
 import threading
@@ -22,6 +22,7 @@ from .behaviors.host import BehaviorHost
 from .constants import MAX_COMMANDS_PER_TICK, PORT
 from .liveapi_tools import LiveAPITools
 from .socket_server import SocketServerMixin
+from .tick_meter import TickMeter
 from .tools.core.builtin import PARAM_ALIASES
 
 
@@ -58,6 +59,10 @@ class ALiveMCP(SocketServerMixin):
         # Custom behaviors (e.g. Glide), ticked from update_display and reported by tools
         self.behaviors = BehaviorHost(self.song, self.log)
         self.tools._behavior_host = self.behaviors
+
+        # Measures the real update_display() rate (reported by get_tick_rate)
+        self.tick_meter = TickMeter()
+        self.tools._tick_meter = self.tick_meter
 
         self.socket_server = None
         self.socket_thread = None
@@ -108,6 +113,7 @@ class ALiveMCP(SocketServerMixin):
 
         Processes commands from the queue to ensure thread safety.
         """
+        self.tick_meter.mark()
         commands_processed = 0
 
         while commands_processed < MAX_COMMANDS_PER_TICK:

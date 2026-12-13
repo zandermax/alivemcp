@@ -282,4 +282,5 @@ AVAILABLE_TOOLS = [
     "introspect_live_class",
     "list_behaviors",
     "get_active_behaviors",
+    "get_tick_rate",
 ]

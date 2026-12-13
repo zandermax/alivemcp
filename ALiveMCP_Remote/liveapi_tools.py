@@ -22,6 +22,7 @@ from .tools.core.builtin import BuiltinMixin
 from .tools.core.registry import AVAILABLE_TOOLS
 from .tools.devices.devices import DevicesMixin
 from .tools.devices.devices_ui import DevicesUIMixin
+from .tools.diagnostics.diagnostics_tools import DiagnosticsToolsMixin
 from .tools.m4l.m4l import M4LMixin
 from .tools.midi.midi import MidiMixin
 from .tools.mixing.mixing import MixingMixin
@@ -56,6 +57,7 @@ class LiveAPITools(
     M4LMixin,
     AppPropertiesMixin,
     BehaviorsToolsMixin,
+    DiagnosticsToolsMixin,
 ):
     """
     Comprehensive implementation of LiveAPI operations.
@@ -75,6 +77,7 @@ class LiveAPITools(
     - TakeLanesMixin: take lane operations (feature-gated by Live capabilities)
     - AppPropertiesMixin: application/version and miscellaneous property queries
     - BehaviorsToolsMixin: custom behavior listing and active-instance queries
+    - DiagnosticsToolsMixin: script diagnostics such as the measured tick rate
     """
 
     def get_available_tools(self):
