@@ -1,0 +1,124 @@
+"""
+Glide engine: runs tempo-synced macro sweeps on Live's main thread.
+
+Called once per update_display() tick. Every RESCAN_SECONDS it re-finds the
+Glide pairs (so new or deleted racks are picked up), then for each pair it
+watches the trigger macro and moves the target macro towards its min (off) or
+max (on). No listeners are used: polling a handful of values per tick is
+cheap and avoids "Changes cannot be triggered by notifications" entirely.
+"""
+
+import time
+
+from .scanner import find_glide_pairs
+
+RESCAN_SECONDS = 2.0
+
+
+class _GlideState:
+    __slots__ = ("last_on", "pos", "ramp_from", "ramp_to", "ramp_start", "ramp_dur")
+
+    def __init__(self, on, pos):
+        self.last_on = on
+        self.pos = pos
+        self.ramp_from = pos
+        self.ramp_to = pos
+        self.ramp_start = 0.0
+        self.ramp_dur = None  # None = not ramping
+
+
+def _is_on(param):
+    return param.value > (param.min + param.max) / 2.0
+
+
+def _normalized(param):
+    span = param.max - param.min
+    if span == 0:
+        return 0.0
+    return min(1.0, max(0.0, (param.value - param.min) / span))
+
+
+def _write(param, pos):
+    if not getattr(param, "is_enabled", True):
+        return
+    value = param.min + (param.max - param.min) * pos
+    value = min(param.max, max(param.min, value))
+    if abs(param.value - value) > 1e-6:
+        param.value = value
+
+
+class GlideEngine:
+    """Polls Glide triggers and sweeps their targets over a number of bars."""
+
+    def __init__(self, song, log, clock=time.time):
+        self.song = song
+        self._log = log
+        self._clock = clock
+        self._pairs = []
+        self._states = {}
+        self._next_scan = 0.0
+
+    @property
+    def pairs(self):
+        return list(self._pairs)
+
+    def tick(self):
+        now = self._clock()
+        if now >= self._next_scan:
+            self._next_scan = now + RESCAN_SECONDS
+            self._rescan()
+        for pair in list(self._pairs):
+            try:
+                self._step(pair, now)
+            except Exception as e:  # object deleted mid-session, etc.
+                self._pairs.remove(pair)
+                self._states.pop(pair.key, None)
+                self._log(f"Glide dropped '{pair.label}': {e}")
+
+    def _rescan(self):
+        try:
+            pairs = find_glide_pairs(self.song)
+        except Exception as e:
+            self._log("Glide scan failed: " + str(e))
+            return
+        states = {}
+        for pair in pairs:
+            state = self._states.get(pair.key)
+            if state is None:
+                state = _GlideState(_is_on(pair.trigger), _normalized(pair.target))
+            states[pair.key] = state
+        if set(states) != set(self._states):
+            self._log("Glide: {} pair(s): {}".format(len(pairs), ", ".join(p.label for p in pairs)))
+        self._pairs = pairs
+        self._states = states
+
+    def _step(self, pair, now):
+        state = self._states[pair.key]
+        on = _is_on(pair.trigger)
+        if on != state.last_on:
+            state.last_on = on
+            self._start_ramp(pair, state, 1.0 if on else 0.0, now)
+        if state.ramp_dur is None:
+            state.pos = _normalized(pair.target)  # follow manual tweaks while idle
+            return
+        progress = (now - state.ramp_start) / state.ramp_dur
+        if progress >= 1.0:
+            state.pos = state.ramp_to
+            state.ramp_dur = None
+        else:
+            state.pos = state.ramp_from + (state.ramp_to - state.ramp_from) * progress
+        _write(pair.target, state.pos)
+
+    def _start_ramp(self, pair, state, to, now):
+        bars = pair.down_bars if to >= 1.0 else pair.up_bars
+        duration = bars * self._bar_seconds() * abs(to - state.pos)
+        state.ramp_from = state.pos
+        state.ramp_to = to
+        state.ramp_start = now
+        state.ramp_dur = duration if duration > 0 else 1e-9
+
+    def _bar_seconds(self):
+        tempo = float(self.song.tempo) or 120.0
+        numerator = float(self.song.signature_numerator) or 4.0
+        denominator = float(self.song.signature_denominator) or 4.0
+        return numerator * (4.0 / denominator) * 60.0 / tempo
