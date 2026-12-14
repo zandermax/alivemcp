@@ -63,7 +63,7 @@ class GlideEngine:
         "Put the effect in a rack. Name a macro Glide; the macro after it is the target.",
         "Map the target macro to the parameter. Mapping Min = rest (off), Max = engaged (on).",
         "MIDI-map a toggle pad to the Glide macro.",
-        "Timing in the name: Glide = 2 bars on / 1 bar off; Glide 4 = 4/4; Glide 2/0.5 = 2 on / 0.5 off.",
+        "Timing in the name: Glide = 2 bars on / 1 bar off; Glide 4 = 4/4; Glide 2/0.5 = 2 on / 0.5 off; 0 = instant (Glide 1/0).",
     ]
     CONTROLS = [
         {
@@ -163,7 +163,8 @@ class GlideEngine:
         if state.ramp_dur is None:
             state.pos = _normalized(pair.target)  # follow manual tweaks while idle
             return
-        progress = (now - state.ramp_start) / state.ramp_dur
+        # A zero-length ramp (0 bars) completes on the tick that starts it
+        progress = 1.0 if state.ramp_dur <= 0 else (now - state.ramp_start) / state.ramp_dur
         if progress >= 1.0:
             state.pos = state.ramp_to
             state.ramp_dur = None
@@ -177,7 +178,7 @@ class GlideEngine:
         state.ramp_from = state.pos
         state.ramp_to = to
         state.ramp_start = now
-        state.ramp_dur = duration if duration > 0 else 1e-9
+        state.ramp_dur = max(duration, 0.0)
 
     def _bar_seconds(self):
         tempo = float(self.song.tempo) or 120.0

@@ -7,7 +7,7 @@ Author: Claude Code
 License: GPL-3.0
 """
 
-__version__ = "1.10.0"
+__version__ = "1.10.1"
 
 import socket  # noqa: F401 - re-exported so tests can patch ALiveMCP_Remote.socket
 import threading

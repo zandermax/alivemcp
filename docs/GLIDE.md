@@ -20,8 +20,9 @@ Toggling mid-sweep reverses from the current position.
 | `Glide`       | 2 bars  | 1 bar    |
 | `Glide 4`     | 4 bars  | 4 bars   |
 | `Glide 2/0.5` | 2 bars  | 0.5 bars |
+| `Glide 1/0`   | 1 bar   | instant  |
 
-Bar length follows the song tempo and time signature.
+`0` means no fade in that direction. Bar length follows the song tempo and time signature.
 
 ## How it works
 

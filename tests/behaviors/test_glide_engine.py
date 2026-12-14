@@ -52,6 +52,9 @@ def test_parse_glide_name():
     assert parse_glide_name("Glide") == (2.0, 1.0)
     assert parse_glide_name("glide 4") == (4.0, 4.0)
     assert parse_glide_name("Glide 2/0.5") == (2.0, 0.5)
+    assert parse_glide_name("Glide 1/0") == (1.0, 0.0)
+    assert parse_glide_name("Glide 0/2") == (0.0, 2.0)
+    assert parse_glide_name("Glide 0") == (0.0, 0.0)
     assert parse_glide_name("Gliders") is None
     assert parse_glide_name("Macro 1") is None
     assert parse_glide_name(None) is None
@@ -170,3 +173,27 @@ def test_return_and_master_tracks_are_scanned():
     song.master_track = Track([Rack([Param("Glide"), Param("Cut")])], name="Main")
     kinds = [(p.track["kind"], p.track["index"]) for p in find_glide_pairs(song)]
     assert kinds == [("return", 0), ("master", 0)]
+
+
+def test_zero_bars_is_instant_and_other_direction_still_fades():
+    engine, trigger, target, clock = _setup("Glide 1/0")  # 120 BPM: on = 1 bar = 2 s
+    trigger.value = 127.0
+    engine.tick()
+    clock.t = 1.0
+    engine.tick()
+    assert abs(target.value - 63.5) < 0.01  # halfway through the 1-bar fade
+    clock.t = 2.0
+    engine.tick()
+    assert target.value == 127.0
+    trigger.value = 0.0
+    engine.tick()  # same tick, no time passing: 0 bars snaps straight back
+    assert target.value == 0.0
+    assert engine.instances()[0]["state"] == "rest"
+
+
+def test_zero_bars_on_is_instant():
+    engine, trigger, target, clock = _setup("Glide 0/2")
+    trigger.value = 127.0
+    engine.tick()
+    assert target.value == 127.0
+    assert engine.instances()[0]["state"] == "engaged"
