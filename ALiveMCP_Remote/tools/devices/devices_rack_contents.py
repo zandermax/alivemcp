@@ -1,5 +1,7 @@
 """Full rack interior inspection: chains, chain devices, and enriched parameter lists."""
 
+from ..core.params import param_info
+
 
 class DevicesRackContentsMixin:
     def get_rack_contents(self, track_index, device_index, param_filter=None, include_params=True):
@@ -52,31 +54,7 @@ class DevicesRackContentsMixin:
                                     continue
                                 if needle and needle not in str(param.name).lower():
                                     continue
-                                try:
-                                    display_value = str(param.str_for_value(param.value))
-                                except Exception:
-                                    display_value = str(param.value)
-
-                                is_quantized = (
-                                    bool(param.is_quantized)
-                                    if hasattr(param, "is_quantized")
-                                    else False
-                                )
-                                value_items = []
-                                if is_quantized and hasattr(param, "value_items"):
-                                    value_items = [str(v) for v in param.value_items]
-
-                                params_info.append(
-                                    {
-                                        "name": str(param.name),
-                                        "raw_value": float(param.value),
-                                        "display_value": display_value,
-                                        "min": float(param.min),
-                                        "max": float(param.max),
-                                        "is_quantized": is_quantized,
-                                        "value_items": value_items,
-                                    }
-                                )
+                                params_info.append(param_info(param))
 
                         entry = {
                             "device_index": d_idx,

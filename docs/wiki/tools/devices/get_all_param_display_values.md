@@ -1,7 +1,7 @@
 ---
 name: "get_all_param_display_values"
 summary: ""
-Live mapping: "- Iterates `device.parameters`, collects `index`, `name`, `raw_value`, `display_value`, `min`, `max`, `is_quantized`, and `value_items`."
+Live mapping: "- Iterates `device.parameters`, collects `index`, `name`, `raw_value`, `display_value` (from `param.str_for_value`), `min`, `max`, `is_quantized`, and `value_items` (empty unless `is_quantized`)."
 ---
 
 # get_all_param_display_values
@@ -17,7 +17,7 @@ Live mapping: "- Iterates `device.parameters`, collects `index`, `name`, `raw_va
 
 **Live mapping:**
 
-- Iterates `device.parameters`, collects `index`, `name`, `raw_value`, `display_value`, `min`, `max`, `is_quantized`, and `value_items`.
+- Iterates `device.parameters`, collects `index`, `name`, `raw_value`, `display_value` (from `param.str_for_value`), `min`, `max`, `is_quantized`, and `value_items` (empty unless `is_quantized`).
   **Example request:**
 
 ```json

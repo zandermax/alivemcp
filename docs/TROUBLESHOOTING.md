@@ -15,7 +15,8 @@ Solutions for common problems with the ALiveMCP Remote Script.
    - Windows: `%USERPROFILE%\Documents\Ableton\User Library\Remote Scripts\ALiveMCP_Remote\`
 
 2. **Missing `__init__.py`.** The folder must contain `__init__.py` with the `create_instance` function. Verify it exists:
-   ```
+
+   ```text
    ALiveMCP_Remote/
    ├── __init__.py      ← required
    ├── liveapi_tools.py
@@ -41,10 +42,12 @@ Solutions for common problems with the ALiveMCP Remote Script.
 3. **Wrong port.** The script listens on `9004` by default. Confirm your client is connecting to `127.0.0.1:9004`.
 
 4. **Port already in use.** Another process may hold port 9004. Check with:
+
    ```bash
    lsof -i :9004   # macOS / Linux
    netstat -ano | findstr :9004   # Windows
    ```
+
    If another process owns it, kill it and restart Ableton.
 
 ---
@@ -52,6 +55,7 @@ Solutions for common problems with the ALiveMCP Remote Script.
 ## `ok: false` Responses
 
 All error responses follow this structure:
+
 ```json
 {"ok": false, "error": "Error description"}
 ```
@@ -59,7 +63,7 @@ All error responses follow this structure:
 **Common causes:**
 
 | Error message | Meaning |
-|---|---|
+| --- | --- |
 | `"Invalid track index"` | `track_index` is out of range. Call `get_session_info` to find `num_tracks`. |
 | `"Invalid scene index"` | `scene_index` is out of range. Call `get_session_info` to find `num_scenes`. |
 | `"No clip in slot"` | The target slot is empty. Create a clip first with `create_midi_clip`. |
@@ -94,11 +98,13 @@ All error responses follow this structure:
 Certain tools only work on Ableton Live 12. Calling them on Live 11 returns `ok: false`.
 
 **Live 12-only tools:**
+
 - Take lanes: `get_take_lanes`, `create_take_lane`, `get_take_lane_name`, `set_take_lane_name`, `create_audio_clip_in_lane`, `create_midi_clip_in_lane`, `get_clips_in_take_lane`, `delete_take_lane`
 - Application info: `get_build_id`, `get_variant`, `show_message_box`
-- Display values: `get_device_param_display_value`, `get_all_param_display_values` (falls back gracefully on Live 11 with string conversion)
+- Display values: `get_device_param_display_value`, `get_all_param_display_values` (text comes from `DeviceParameter.str_for_value`)
 
 **Detection:** Use `get_application_version` to check the major version before calling Live 12-specific tools:
+
 ```python
 info = send_command('get_application_version')
 if info['major_version'] >= 12:
@@ -139,6 +145,7 @@ Ableton writes Remote Script output to its log file. Errors are prefixed with `[
 - **Windows:** `%APPDATA%\Ableton\Live x.x.x\Preferences\Log.txt`
 
 Tail the log while reproducing an issue:
+
 ```bash
 tail -f ~/Library/Preferences/Ableton/Live\ 12*/Log.txt | grep ALiveMCP
 ```
@@ -148,12 +155,14 @@ tail -f ~/Library/Preferences/Ableton/Live\ 12*/Log.txt | grep ALiveMCP
 ## Verifying the Installation
 
 Run the connection test after installation:
+
 ```bash
 python3 examples/test_connection.py
 ```
 
 Expected output:
-```
+
+```text
 Connected to ALiveMCP Remote Script
 Version: x.x.x
 Tool count: 220

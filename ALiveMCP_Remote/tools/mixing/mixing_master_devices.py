@@ -2,6 +2,8 @@
 Master track device parameter tools: read, inspect, and set params on master chain devices.
 """
 
+from ..core.params import param_display_text, param_info, param_value_items
+
 
 class MixingMasterDevicesMixin:
     # ========================================================================
@@ -15,42 +17,21 @@ class MixingMasterDevicesMixin:
             Wiki: docs/wiki/tools/get_master_device_params.md
 
         Args:
-            TODO: describe parameters.
+            device_index: 0-based device index on the master track.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "device_name", "count", "parameters"}; each parameter has index, name,
+            raw_value, display_value, min, max, is_quantized, value_items.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             master = self.song.master_track
             if device_index < 0 or device_index >= len(master.devices):
                 return {"ok": False, "error": "Invalid device index"}
 
             device = master.devices[device_index]
-            params_info = []
-            for i, param in enumerate(device.parameters):
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.__str__())
-                )
-                is_quantized = bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                value_items = (
-                    [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                )
-                params_info.append(
-                    {
-                        "index": i,
-                        "name": str(param.name),
-                        "raw_value": float(param.value),
-                        "display_value": display_value,
-                        "min": float(param.min),
-                        "max": float(param.max),
-                        "is_quantized": is_quantized,
-                        "value_items": value_items,
-                    }
-                )
+            params_info = [param_info(p, i) for i, p in enumerate(device.parameters)]
 
             return {
                 "ok": True,
@@ -68,13 +49,15 @@ class MixingMasterDevicesMixin:
             Wiki: docs/wiki/tools/set_master_device_param.md
 
         Args:
-            TODO: describe parameters.
+            device_index: 0-based device index on the master track.
+            param_index: 0-based parameter index on the device.
+            value: New value, clamped to the parameter's min/max.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "device_name", "param_name", "value"} with the value after setting.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             master = self.song.master_track
             if device_index < 0 or device_index >= len(master.devices):
@@ -108,13 +91,15 @@ class MixingMasterDevicesMixin:
             Wiki: docs/wiki/tools/set_master_device_param_by_name.md
 
         Args:
-            TODO: describe parameters.
+            device_index: 0-based device index on the master track.
+            param_name: Exact parameter name.
+            value: Number for continuous parameters, or a value_items label for quantized ones.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "device_name", "param_name", "value", "display_value"} after setting.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             master = self.song.master_track
             if device_index < 0 or device_index >= len(master.devices):
@@ -127,9 +112,7 @@ class MixingMasterDevicesMixin:
                     continue
 
                 if isinstance(value, str):
-                    value_items = (
-                        [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                    )
+                    value_items = param_value_items(param)
                     if not value_items:
                         return {
                             "ok": False,
@@ -147,17 +130,12 @@ class MixingMasterDevicesMixin:
                     clamped = max(float(param.min), min(float(param.max), float(value)))
                     param.value = clamped
 
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.__str__())
-                )
                 return {
                     "ok": True,
                     "device_name": str(device.name),
                     "param_name": str(param.name),
                     "value": float(param.value),
-                    "display_value": display_value,
+                    "display_value": param_display_text(param),
                 }
 
             return {"ok": False, "error": "Parameter '" + param_name + "' not found"}
@@ -173,13 +151,15 @@ class MixingMasterDevicesMixin:
             Wiki: docs/wiki/tools/get_master_device_param_info.md
 
         Args:
-            TODO: describe parameters.
+            device_index: 0-based device index on the master track.
+            param_name: Exact parameter name.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "device_name", "index", "name", "raw_value", "display_value", "min", "max",
+            "is_quantized", "value_items"}.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             master = self.song.master_track
             if device_index < 0 or device_index >= len(master.devices):
@@ -191,27 +171,9 @@ class MixingMasterDevicesMixin:
                 if str(param.name) != param_name:
                     continue
 
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.__str__())
-                )
-                is_quantized = bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                value_items = (
-                    [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                )
-                return {
-                    "ok": True,
-                    "device_name": str(device.name),
-                    "index": i,
-                    "name": str(param.name),
-                    "raw_value": float(param.value),
-                    "display_value": display_value,
-                    "min": float(param.min),
-                    "max": float(param.max),
-                    "is_quantized": is_quantized,
-                    "value_items": value_items,
-                }
+                result = {"ok": True, "device_name": str(device.name)}
+                result.update(param_info(param, i))
+                return result
 
             return {"ok": False, "error": "Parameter '" + param_name + "' not found"}
         except Exception as e:
@@ -224,43 +186,20 @@ class MixingMasterDevicesMixin:
             Wiki: docs/wiki/tools/get_master_chain_summary.md
 
         Args:
-            TODO: describe parameters.
+            None.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "count", "devices"}; each device has index, name, class_name, is_active,
+            and parameters in the get_master_device_params format.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             master = self.song.master_track
             devices = []
 
             for d_idx, device in enumerate(master.devices):
-                params_info = []
-                for i, param in enumerate(device.parameters):
-                    display_value = (
-                        str(param.display_value)
-                        if hasattr(param, "display_value")
-                        else str(param.__str__())
-                    )
-                    is_quantized = (
-                        bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                    )
-                    value_items = (
-                        [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                    )
-                    params_info.append(
-                        {
-                            "index": i,
-                            "name": str(param.name),
-                            "raw_value": float(param.value),
-                            "display_value": display_value,
-                            "min": float(param.min),
-                            "max": float(param.max),
-                            "is_quantized": is_quantized,
-                            "value_items": value_items,
-                        }
-                    )
+                params_info = [param_info(p, i) for i, p in enumerate(device.parameters)]
 
                 devices.append(
                     {

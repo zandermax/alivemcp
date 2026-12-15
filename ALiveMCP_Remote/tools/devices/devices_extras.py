@@ -7,6 +7,8 @@ core parameter get/set or rack/chain management.
 
 import random
 
+from ..core.params import param_display_text, param_value_items
+
 
 class DevicesExtrasMixin:
     # ========================================================================
@@ -142,13 +144,16 @@ class DevicesExtrasMixin:
             Wiki: docs/wiki/tools/set_device_parameter_by_name.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
+            param_name: Exact parameter name.
+            value: Number for continuous parameters, or a value_items label for quantized ones.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "name", "value", "display_value"} with the value after setting.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
@@ -164,9 +169,7 @@ class DevicesExtrasMixin:
                     continue
 
                 if isinstance(value, str):
-                    value_items = (
-                        [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                    )
+                    value_items = param_value_items(param)
                     if not value_items:
                         return {
                             "ok": False,
@@ -184,16 +187,11 @@ class DevicesExtrasMixin:
                     clamped = max(float(param.min), min(float(param.max), float(value)))
                     param.value = clamped
 
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.__str__())
-                )
                 return {
                     "ok": True,
                     "name": str(param.name),
                     "value": float(param.value),
-                    "display_value": display_value,
+                    "display_value": param_display_text(param),
                 }
 
             return {"ok": False, "error": "Parameter '" + str(param_name) + "' not found"}

@@ -3,6 +3,8 @@ Track device parameter tools with enriched parameter data (display values, items
 Provides get and set operations matching master-channel enrichment level.
 """
 
+from ..core.params import param_display_text, param_info, param_value_items
+
 
 class TracksDevicesMixin:
     # ========================================================================
@@ -19,13 +21,15 @@ class TracksDevicesMixin:
             Wiki: docs/wiki/tools/get_track_device_params.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "track_index", "device_name", "count", "parameters"}; each parameter has
+            index, name, raw_value, display_value, min, max, is_quantized, value_items.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
@@ -35,27 +39,7 @@ class TracksDevicesMixin:
                 return {"ok": False, "error": "Invalid device index"}
 
             device = track.devices[device_index]
-            params_info = []
-            for i, param in enumerate(device.parameters):
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.value)
-                )
-                is_quantized = bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                value_items = [str(v) for v in param.value_items] if is_quantized else []
-                params_info.append(
-                    {
-                        "index": i,
-                        "name": str(param.name),
-                        "raw_value": float(param.value),
-                        "display_value": display_value,
-                        "min": float(param.min),
-                        "max": float(param.max),
-                        "is_quantized": is_quantized,
-                        "value_items": value_items,
-                    }
-                )
+            params_info = [param_info(p, i) for i, p in enumerate(device.parameters)]
 
             return {
                 "ok": True,
@@ -76,13 +60,16 @@ class TracksDevicesMixin:
             Wiki: docs/wiki/tools/set_track_device_param.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
+            param_index: 0-based parameter index on the device.
+            value: New value, clamped to the parameter's min/max.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "track_index", "device_name", "param_name", "value"} after setting.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
@@ -120,13 +107,16 @@ class TracksDevicesMixin:
             Wiki: docs/wiki/tools/set_track_device_param_by_name.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
+            param_name: Exact parameter name.
+            value: Number for continuous parameters, or a value_items label for quantized ones.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "track_index", "device_name", "param_name", "value", "display_value"}.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
@@ -142,10 +132,7 @@ class TracksDevicesMixin:
                     continue
 
                 if isinstance(value, str):
-                    is_quantized = (
-                        bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                    )
-                    value_items = [str(v) for v in param.value_items] if is_quantized else []
+                    value_items = param_value_items(param)
                     if not value_items:
                         return {
                             "ok": False,
@@ -163,17 +150,13 @@ class TracksDevicesMixin:
                     clamped = max(float(param.min), min(float(param.max), float(value)))
                     param.value = clamped
 
-                try:
-                    display_value = str(param.str_for_value(param.value))
-                except Exception:
-                    display_value = str(param.value)
                 return {
                     "ok": True,
                     "track_index": track_index,
                     "device_name": str(device.name),
                     "param_name": str(param.name),
                     "value": float(param.value),
-                    "display_value": display_value,
+                    "display_value": param_display_text(param),
                 }
 
             return {"ok": False, "error": "Parameter '" + param_name + "' not found"}
@@ -191,13 +174,14 @@ class TracksDevicesMixin:
             Wiki: docs/wiki/tools/get_track_chain_summary.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "track_index", "track_name", "count", "devices"}; each device has index,
+            name, class_name, is_active, and parameters as in get_track_device_params.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
@@ -206,29 +190,7 @@ class TracksDevicesMixin:
             devices = []
 
             for d_idx, device in enumerate(track.devices):
-                params_info = []
-                for i, param in enumerate(device.parameters):
-                    display_value = (
-                        str(param.display_value)
-                        if hasattr(param, "display_value")
-                        else str(param.value)
-                    )
-                    is_quantized = (
-                        bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                    )
-                    value_items = [str(v) for v in param.value_items] if is_quantized else []
-                    params_info.append(
-                        {
-                            "index": i,
-                            "name": str(param.name),
-                            "raw_value": float(param.value),
-                            "display_value": display_value,
-                            "min": float(param.min),
-                            "max": float(param.max),
-                            "is_quantized": is_quantized,
-                            "value_items": value_items,
-                        }
-                    )
+                params_info = [param_info(p, i) for i, p in enumerate(device.parameters)]
 
                 devices.append(
                     {

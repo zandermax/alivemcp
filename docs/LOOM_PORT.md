@@ -143,6 +143,8 @@ Recorded in `lom-schema` as verification records on the Chain, Device, RackDevic
 
 - Writable: `Chain.name`, `color`, `color_index`, `mute`, `solo`, `is_auto_colored`; `Device.name`; `RackDevice.is_showing_chains`, `selected_variation_index`; `DeviceParameter.value`, `display_value` (a float, not a label).
 - Read-only: `DeviceParameter.name`, so macro names cannot be set by a script.
+- `DeviceParameter.display_value` is not the text Live shows; `str_for_value(value)` returns it (e.g. `10.6 s`). Parameter tools use it since script 1.10.2, with surrounding whitespace stripped since 1.10.3 (unitless values come back as `"0.50 "`).
+- `DeviceParameter.value_items` raises "Only quantized parameters have value items" when `is_quantized` is false; read it only for quantized parameters.
 - Absent: any member for Info View text or annotations. Info text is reachable only through the `.als` / `.adg` file or Max for Live control annotations.
 - Available calls relevant to Glide v2: `DeviceParameter.begin_gesture()` / `end_gesture()`, `RackDevice.insert_chain()`, `Chain.insert_device()`.
 - `Application.show_message()` / `show_on_the_fly_message()` are modal dialogs; not usable during performance. The control surface's `show_message()` (status bar) is the non-blocking option.

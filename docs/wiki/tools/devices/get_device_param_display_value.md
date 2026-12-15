@@ -1,7 +1,7 @@
 ---
 name: "get_device_param_display_value"
 summary: ""
-Live mapping: "- Reads `param.display_value` (Live 12+) when available, falls back to `str(param)` and returns `raw_value`."
+Live mapping: "- Formats the current value with `param.str_for_value(param.value)` (the text Live shows) and returns the number as `raw_value`. `param.display_value` is a float in Live 12, not this text."
 ---
 
 # get_device_param_display_value
@@ -18,7 +18,7 @@ Live mapping: "- Reads `param.display_value` (Live 12+) when available, falls ba
 
 **Live mapping:**
 
-- Reads `param.display_value` (Live 12+) when available, falls back to `str(param)` and returns `raw_value`.
+- Formats the current value with `param.str_for_value(param.value)` (the text Live shows) and returns the number as `raw_value`. `param.display_value` is a float in Live 12, not this text.
   **Example request:**
 
 ```json

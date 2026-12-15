@@ -65,7 +65,7 @@ def test_get_track_device_params_success(tools, song):
 def test_get_track_device_params_with_display_value(tools, song):
     """Test that display_value is included in response."""
     param = make_param("Cutoff", 100.0)
-    param.display_value = "100 Hz"
+    param.str_for_value.return_value = "100 Hz"
     device = make_device("Filter", "Compressor", [param])
     song = song_with_track_device(0, device)
     tools.song = song

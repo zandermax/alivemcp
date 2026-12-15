@@ -5,6 +5,8 @@ Single responsibility: reading parameter values as formatted UI strings and
 collecting full enriched parameter info from track devices.
 """
 
+from ..core.params import param_display_text, param_info
+
 
 class DevicesDisplayMixin:
     # ========================================================================
@@ -12,38 +14,32 @@ class DevicesDisplayMixin:
     # ========================================================================
 
     def get_device_param_display_value(self, track_index, device_index, param_index):
-        """Get device parameter value as displayed in UI (Live 12+)
+        """Get a device parameter's value as Live displays it (e.g. "10.6 s").
 
         See Also:
             Wiki: docs/wiki/tools/get_device_param_display_value.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
+            param_index: 0-based parameter index on the device.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "display_value", "raw_value", "name"}; display_value is the
+            formatted text and raw_value the underlying number.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             track = self.song.tracks[track_index]
             device = track.devices[device_index]
             param = device.parameters[param_index]
-
-            if hasattr(param, "display_value"):
-                return {
-                    "ok": True,
-                    "display_value": str(param.display_value),
-                    "raw_value": float(param.value),
-                    "name": str(param.name),
-                }
-            else:
-                return {
-                    "ok": True,
-                    "display_value": str(param.__str__()),
-                    "raw_value": float(param.value),
-                    "name": str(param.name),
-                }
+            return {
+                "ok": True,
+                "display_value": param_display_text(param),
+                "raw_value": float(param.value),
+                "name": str(param.name),
+            }
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
@@ -54,41 +50,19 @@ class DevicesDisplayMixin:
             Wiki: docs/wiki/tools/get_all_param_display_values.md
 
         Args:
-            TODO: describe parameters.
+            track_index: 0-based track index.
+            device_index: 0-based device index on the track.
 
         Returns:
-            TODO: describe return value.
+            {"ok", "device_name", "count", "parameters"}; each parameter has index,
+            name, raw_value, display_value, min, max, is_quantized, value_items.
 
         Raises:
-            TODO: exceptions raised."""
+            Nothing; errors are returned as {"ok": False, "error": ...}."""
         try:
             track = self.song.tracks[track_index]
             device = track.devices[device_index]
-
-            params_info = []
-            for i, param in enumerate(device.parameters):
-                display_value = (
-                    str(param.display_value)
-                    if hasattr(param, "display_value")
-                    else str(param.__str__())
-                )
-                is_quantized = bool(param.is_quantized) if hasattr(param, "is_quantized") else False
-                value_items = (
-                    [str(v) for v in param.value_items] if hasattr(param, "value_items") else []
-                )
-                params_info.append(
-                    {
-                        "index": i,
-                        "name": str(param.name),
-                        "raw_value": float(param.value),
-                        "display_value": display_value,
-                        "min": float(param.min),
-                        "max": float(param.max),
-                        "is_quantized": is_quantized,
-                        "value_items": value_items,
-                    }
-                )
-
+            params_info = [param_info(p, i) for i, p in enumerate(device.parameters)]
             return {
                 "ok": True,
                 "device_name": str(device.name),

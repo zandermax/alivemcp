@@ -148,7 +148,7 @@ def test_get_device_type_exception(tools, song):
 
 def test_get_device_param_display_value_with_display_value(tools, song):
     param = _make_param()
-    param.display_value = "0.5 dB"
+    param.str_for_value.return_value = "0.5 dB"
     dev = _make_device(params=[param])
     song.tracks[0].devices = [dev]
     result = tools.get_device_param_display_value(0, 0, 0)
@@ -175,7 +175,7 @@ def test_get_device_param_display_value_exception(tools, song):
 
 def test_get_all_param_display_values_with_display_value(tools, song):
     param = _make_param()
-    param.display_value = "1.0 kHz"
+    param.str_for_value.return_value = "1.0 kHz"
     dev = _make_device(params=[param])
     song.tracks[0].devices = [dev]
     result = tools.get_all_param_display_values(0, 0)

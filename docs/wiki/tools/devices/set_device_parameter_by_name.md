@@ -1,7 +1,7 @@
 ---
 name: "set_device_parameter_by_name"
 summary: ""
-Live mapping: "- Finds parameter by name; if `value` is a string it looks up `param.value_items` and sets the parameter index; otherwise clamps numeric value to `param.min`/`param.max` and writes `param.value`."
+Live mapping: "- Finds parameter by name; if `value` is a string and the parameter is quantized, it looks up `param.value_items` and sets the parameter index; otherwise clamps numeric value to `param.min`/`param.max` and writes `param.value`."
 ---
 
 # set_device_parameter_by_name
@@ -19,7 +19,7 @@ Live mapping: "- Finds parameter by name; if `value` is a string it looks up `pa
 
 **Live mapping:**
 
-- Finds parameter by name; if `value` is a string it looks up `param.value_items` and sets the parameter index; otherwise clamps numeric value to `param.min`/`param.max` and writes `param.value`.
+- Finds parameter by name; if `value` is a string and the parameter is quantized, it looks up `param.value_items` and sets the parameter index; otherwise clamps numeric value to `param.min`/`param.max` and writes `param.value`.
 
 **Example request (numeric):**
 
@@ -54,7 +54,7 @@ Live mapping: "- Finds parameter by name; if `value` is a string it looks up `pa
 
 
 ```json
-{ "ok": true, "name": "Drive", "value": 0.8, "display_value": "0.8" }
+{ "ok": true, "name": "Drive", "value": 0.8, "display_value": "80 %" }
 ```
 
 **Notes:**

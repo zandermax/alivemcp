@@ -88,7 +88,7 @@ def test_get_track_chain_summary_multiple_devices(tools, song):
 def test_get_track_chain_summary_enriched_data(tools, song):
     """Test that chain summary includes enriched parameter data."""
     param = make_param("Mode", 0.0, 0.0, 2.0, quantized=True, value_items=["Off", "On"])
-    param.display_value = "Off"
+    param.str_for_value.return_value = "Off"
     device = make_device("Device", "Device", [param])
     song = song_with_track_device(0, device)
     tools.song = song
