@@ -4,8 +4,8 @@ mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
 current_phase: Phase 1
-current_step: P1.S2
-next_action: Implement P1.S2 (TriggerWatcher service and tests), run its Check, commit.
+current_step: P1.S3
+next_action: Implement P1.S3 (host-owned services, rescan timer, DI), run phase Check, commit.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -125,10 +125,11 @@ Host-owned Set index and trigger watcher, with plain-fake tests, while Glide con
   - Evidence: 2026-12-16 pytest (with --no-cov) 26 passed; ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P1A
   - Tier: standard
-- [ ] P1.S2: Add `ALiveMCP_Remote/behaviors/services/trigger_watcher.py` implementing the `TriggerWatcher` interface in Decisions (on/off edges only, emitted only from `tick()`, first read silent, dead parameters dropped and logged).
+- [x] P1.S2: Add `ALiveMCP_Remote/behaviors/services/trigger_watcher.py` implementing the `TriggerWatcher` interface in Decisions (on/off edges only, emitted only from `tick()`, first read silent, dead parameters dropped and logged).
   - Files: `behaviors/services/trigger_watcher.py`, new `tests/behaviors/test_trigger_watcher.py`.
   - Check: step; `.venv/bin/pytest -q tests/behaviors/test_trigger_watcher.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P1.S1.
+  - Evidence: 2026-12-16 pytest (with --no-cov) 4 passed; ruff check All checks passed; LENGTH_CHECK exit 0. Added `is_on(key)` accessor; re-watching a key keeps state.
   - Group: P1B
   - Tier: standard
 - [ ] P1.S3: Make `BehaviorHost` own services: accept an optional `clock=time.time`; build one shared `SetIndex(song)`; rescan it on a 2.0 s timer in `tick()` and in `active(rescan=True)`; pass a services bundle (`set_index`, `log`, and a per-behavior `TriggerWatcher`) only to behavior classes declaring `USES_SERVICES = True` (others still get `cls(song, log)`). Set-index rescan failures are logged once and never stop behavior ticks. Glide stays on its legacy scanner.
