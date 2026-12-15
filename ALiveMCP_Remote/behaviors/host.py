@@ -1,19 +1,44 @@
 """
 Behavior host: owns one instance of every registered behavior and ticks them on Live's main thread.
 
-A failing behavior never stops the others; repeated identical errors are logged once.
+The host also owns the shared services (Set index, trigger watchers) and hands them to behaviors
+that declare USES_SERVICES = True. A failing behavior never stops the others; repeated identical
+errors are logged once.
 """
 
+import time
+
 from .registry import BEHAVIOR_TYPES
+from .services.set_index import SetIndex
+from .services.trigger_watcher import TriggerWatcher
+
+RESCAN_SECONDS = 2.0
+
+
+class Services:
+    """What a service-using behavior receives: the shared Set index plus its own watcher."""
+
+    def __init__(self, set_index, log):
+        self.set_index = set_index
+        self.log = log
+        self.triggers = TriggerWatcher(log)
 
 
 class BehaviorHost:
     """Runs every registered custom behavior and answers questions about them."""
 
-    def __init__(self, song, log, behavior_types=BEHAVIOR_TYPES):
+    def __init__(self, song, log, behavior_types=BEHAVIOR_TYPES, clock=time.time):
         self._log = log
-        self._behaviors = [cls(song, log) for cls in behavior_types]
+        self._clock = clock
+        self._next_scan = 0.0
         self._last_error = {}
+        self.set_index = SetIndex(song)
+        self._behaviors = [self._build(cls, song) for cls in behavior_types]
+
+    def _build(self, cls, song):
+        if getattr(cls, "USES_SERVICES", False):
+            return cls(song, self._log, Services(self.set_index, self._log))
+        return cls(song, self._log)
 
     @property
     def behaviors(self):
@@ -21,15 +46,26 @@ class BehaviorHost:
 
     def tick(self):
         """Advance every behavior by one tick. Main thread only (update_display)."""
+        now = self._clock()
+        if now >= self._next_scan:
+            self._next_scan = now + RESCAN_SECONDS
+            self._rescan_set()
         for behavior in self._behaviors:
-            try:
-                behavior.tick()
-                self._last_error.pop(behavior.NAME, None)
-            except Exception as e:
-                message = str(e)
-                if self._last_error.get(behavior.NAME) != message:
-                    self._last_error[behavior.NAME] = message
-                    self._log(f"Behavior '{behavior.NAME}' error: {message}")
+            self._guard(behavior.NAME, behavior.tick)
+
+    def _rescan_set(self):
+        if self.set_index.patterns:
+            self._guard("set index", self.set_index.rescan)
+
+    def _guard(self, name, call):
+        try:
+            call()
+            self._last_error.pop(name, None)
+        except Exception as e:
+            message = str(e)
+            if self._last_error.get(name) != message:
+                self._last_error[name] = message
+                self._log(f"Behavior '{name}' error: {message}")
 
     def describe(self):
         """Static description of every registered behavior, with its active count."""
@@ -38,6 +74,9 @@ class BehaviorHost:
     def active(self, rescan=True):
         """Every active behavior instance in the Set; rescans first so the answer is current."""
         records = []
+        if rescan:
+            self._next_scan = self._clock() + RESCAN_SECONDS
+            self._rescan_set()
         for behavior in self._behaviors:
             if rescan:
                 behavior.rescan()

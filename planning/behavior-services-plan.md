@@ -3,9 +3,9 @@ status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: Phase 1
-current_step: P1.S3
-next_action: Implement P1.S3 (host-owned services, rescan timer, DI), run phase Check, commit.
+current_phase: Phase 1 complete (checkpoint)
+current_step: Phase 1 checkpoint (awaiting user confirmation)
+next_action: User reviews Phase 1 validation output and confirms; then elaborate Phase 2 steps and present them for approval.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -132,10 +132,11 @@ Host-owned Set index and trigger watcher, with plain-fake tests, while Glide con
   - Evidence: 2026-12-16 pytest (with --no-cov) 4 passed; ruff check All checks passed; LENGTH_CHECK exit 0. Added `is_on(key)` accessor; re-watching a key keeps state.
   - Group: P1B
   - Tier: standard
-- [ ] P1.S3: Make `BehaviorHost` own services: accept an optional `clock=time.time`; build one shared `SetIndex(song)`; rescan it on a 2.0 s timer in `tick()` and in `active(rescan=True)`; pass a services bundle (`set_index`, `log`, and a per-behavior `TriggerWatcher`) only to behavior classes declaring `USES_SERVICES = True` (others still get `cls(song, log)`). Set-index rescan failures are logged once and never stop behavior ticks. Glide stays on its legacy scanner.
+- [x] P1.S3: Make `BehaviorHost` own services: accept an optional `clock=time.time`; build one shared `SetIndex(song)`; rescan it on a 2.0 s timer in `tick()` and in `active(rescan=True)`; pass a services bundle (`set_index`, `log`, and a per-behavior `TriggerWatcher`) only to behavior classes declaring `USES_SERVICES = True` (others still get `cls(song, log)`). Set-index rescan failures are logged once and never stop behavior ticks. Glide stays on its legacy scanner.
   - Files: `behaviors/host.py`; `tests/behaviors/test_behavior_host_and_tools.py`.
   - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P1.S1, P1.S2.
+  - Evidence: 2026-12-16 make test 1070 passed (host.py, set_index.py, trigger_watcher.py 100% coverage); ruff check All checks passed; LENGTH_CHECK exit 0. Phase 1 Validation satisfied by this run (make test includes tests/behaviors/).
   - Group: P1S3 (single-agent; no parallel sibling)
   - Tier: standard
 
@@ -520,3 +521,4 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: Second independent plan review found commit-boundary and Group metadata inconsistencies; repaired by defining one commit per step and adding a Group to every step.
 - 2026-12-16: Executor admission review (plan-checker) returned not-ready with E1-E6; execution blocked pending user decisions D1/D2 and plan repairs.
 - 2026-12-16: User chose D1=(b) and D2=(a); repaired E1-E6 and W1-W10 (LENGTH_CHECK, venv commands, Phase 1 steps re-elaborated, key/version decisions corrected).
+- 2026-12-16: Phase 1 complete (P1.S1 ad92aef, P1.S2 199ee61, P1.S3); awaiting user checkpoint confirmation before Phase 2.
