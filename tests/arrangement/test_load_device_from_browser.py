@@ -254,3 +254,47 @@ def test_add_device_invalid_track(tools):
     result = tools.add_device(99, "EQ Eight")
     assert result["ok"] is False
     assert "Invalid track index" in result["error"]
+
+
+# ---------------------------------------------------------------------------
+# add_master_device
+# ---------------------------------------------------------------------------
+
+
+def test_add_master_device_loads_onto_master(tools, song, live_module):
+    item = _make_browser_item("Limiter")
+    browser = _make_browser({"audio_effects": [item]})
+    _attach_browser(live_module, browser)
+    master = song.master_track
+    master.devices = []
+    _setup_load_item(browser, master, _make_device("Limiter", "Limiter"))
+
+    result = tools.add_master_device("Limiter", category="audio_effects")
+
+    assert result == {
+        "ok": True,
+        "device_index": 0,
+        "device_name": "Limiter",
+        "class_name": "Limiter",
+    }
+    assert song.view.selected_track is master
+    browser.load_item.assert_called_once_with(item)
+
+
+def test_add_master_device_not_found(tools, song, live_module):
+    _attach_browser(live_module, _make_browser())
+    song.master_track.devices = []
+
+    result = tools.add_master_device("Flangeur")
+
+    assert result == {"ok": False, "error": "Device 'Flangeur' not found in browser"}
+
+
+def test_add_master_device_reports_no_insertion(tools, song, live_module):
+    browser = _make_browser({"audio_effects": [_make_browser_item("Limiter")]})
+    _attach_browser(live_module, browser)
+    song.master_track.devices = []
+
+    result = tools.add_master_device("Limiter")
+
+    assert result == {"ok": False, "error": "load_item called but no device was added"}

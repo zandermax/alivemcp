@@ -2,7 +2,7 @@
 
 ## What This Project Is
 
-ALiveMCP Remote Script is an Ableton Live Remote Script (Python) that exposes **230 LiveAPI tools** over a TCP socket on `127.0.0.1:9004`. Clients send newline-delimited JSON commands and receive JSON responses. The project is designed for use with AI agents (including Claude via MCP), algorithmic composition tools, and any external software that needs to control Ableton Live programmatically.
+ALiveMCP Remote Script is an Ableton Live Remote Script (Python) that exposes **231 LiveAPI tools** over a TCP socket on `127.0.0.1:9004`. Clients send newline-delimited JSON commands and receive JSON responses. The project is designed for use with AI agents (including Claude via MCP), algorithmic composition tools, and any external software that needs to control Ableton Live programmatically.
 
 ---
 
@@ -147,7 +147,7 @@ Messages are newline-delimited (`\n`), UTF-8 encoded.
 
 ## Full Tool List
 
-See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for all 230 tools with parameters and response fields.
+See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for all 231 tools with parameters and response fields.
 
 For a navigable wiki index of tools, see [docs/wiki/INDEX.md](docs/wiki/INDEX.md).
 

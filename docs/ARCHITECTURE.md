@@ -81,7 +81,7 @@ stateDiagram-v2
 
 ### 2. LiveAPITools Class
 
-Encapsulates all 230 LiveAPI operations (including Max for Live, CV Tools, master/return tracks, follow actions, and more).
+Encapsulates all 231 LiveAPI operations (including Max for Live, CV Tools, master/return tracks, follow actions, and more).
 
 **Categories:**
 

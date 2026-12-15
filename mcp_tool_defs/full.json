@@ -4333,5 +4333,34 @@
       "type": "object",
       "properties": {}
     }
+  ],
+  [
+    "add_master_device",
+    "Load a device from the Live browser onto the master track by name.",
+    {
+      "type": "object",
+      "properties": {
+        "device_name": {
+          "type": "string",
+          "description": "Case-insensitive device name; exact match preferred, then unique substring"
+        },
+        "category": {
+          "type": "string",
+          "description": "Browser category to search first: audio_effects, instruments, midi_effects, drums, sounds, user_library, plugins",
+          "enum": [
+            "audio_effects",
+            "instruments",
+            "midi_effects",
+            "drums",
+            "sounds",
+            "user_library",
+            "plugins"
+          ]
+        }
+      },
+      "required": [
+        "device_name"
+      ]
+    }
   ]
 ]

@@ -138,46 +138,73 @@ class ArrangementBrowserMixin:
         try:
             if track_index < 0 or track_index >= len(self.song.tracks):
                 return {"ok": False, "error": "Invalid track index"}
-            track = self.song.tracks[track_index]
-
-            import Live
-
-            browser = Live.Application.get_application().browser
-            if not hasattr(browser, "load_item"):
-                return {
-                    "ok": False,
-                    "error": "browser.load_item not available in this Live version",
-                }
-
-            item, error = self._find_browser_item(device_name, category)
-            if error:
-                return {"ok": False, "error": error}
-
-            if not getattr(item, "is_loadable", False):
-                return {
-                    "ok": False,
-                    "error": f"Browser item '{item.name}' is not loadable",
-                }
-
-            # load_item targets the selected track — selection is mandatory
-            self.song.view.selected_track = track
-            device_count_before = len(track.devices)
-
-            browser.load_item(item)
-
-            device_count_after = len(track.devices)
-            if device_count_after <= device_count_before:
-                return {"ok": False, "error": "load_item called but no device was added"}
-
-            new_device = track.devices[device_count_after - 1]
-            return {
-                "ok": True,
-                "device_index": device_count_after - 1,
-                "device_name": str(new_device.name),
-                "class_name": str(new_device.class_name),
-            }
+            return self._load_browser_device_onto(
+                self.song.tracks[track_index], device_name, category
+            )
         except Exception as e:
             return {"ok": False, "error": str(e)}
+
+    def add_master_device(self, device_name, category=None):
+        """Load a device from the Live browser onto the master track by name.
+
+        See Also:
+            Wiki: docs/wiki/tools/custom/add_master_device.md
+
+        Args:
+            device_name: Case-insensitive device name (exact or unique substring).
+            category: Optional browser category hint, as for load_device_from_browser.
+
+        Returns:
+            {"ok": true, "device_index": N, "device_name": "...", "class_name": "..."}
+
+        Raises:
+            Returns {"ok": false, "error": "..."} for all failure cases."""
+        try:
+            return self._load_browser_device_onto(self.song.master_track, device_name, category)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def _load_browser_device_onto(self, track, device_name, category):
+        """Find a browser item by name and load it onto the given track object.
+
+        browser.load_item targets the selected track, so the track is selected
+        first. Success is confirmed by the track's device count growing; the new
+        device is the last one in the chain."""
+        import Live
+
+        browser = Live.Application.get_application().browser
+        if not hasattr(browser, "load_item"):
+            return {
+                "ok": False,
+                "error": "browser.load_item not available in this Live version",
+            }
+
+        item, error = self._find_browser_item(device_name, category)
+        if error:
+            return {"ok": False, "error": error}
+
+        if not getattr(item, "is_loadable", False):
+            return {
+                "ok": False,
+                "error": f"Browser item '{item.name}' is not loadable",
+            }
+
+        self.song.view.selected_track = track
+        device_count_before = len(track.devices)
+
+        browser.load_item(item)
+
+        device_count_after = len(track.devices)
+        if device_count_after <= device_count_before:
+            return {"ok": False, "error": "load_item called but no device was added"}
+
+        new_device = track.devices[device_count_after - 1]
+        return {
+            "ok": True,
+            "device_index": device_count_after - 1,
+            "device_name": str(new_device.name),
+            "class_name": str(new_device.class_name),
+        }
 
     def get_browser_items(self, category="devices"):
         """Get browser items by category

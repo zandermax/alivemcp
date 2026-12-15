@@ -84,7 +84,7 @@ Expected output:
 
 ```text
 Connection successful
-Tool count: 230
+Tool count: 231
 Ableton version: 12
 ```
 

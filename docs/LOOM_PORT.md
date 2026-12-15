@@ -18,6 +18,7 @@ Related: [BEHAVIORS.md](BEHAVIORS.md) (writing behaviors), [GLIDE.md](GLIDE.md) 
 | `list_behaviors`, `get_active_behaviors` | Custom tools | Shipped (script 1.9.0) |
 | `introspect_live_class` | Custom tools | Shipped (script 1.8.0) |
 | `get_tick_rate` | Custom tools | Shipped (script 1.10.0) |
+| `add_master_device` | Custom tools | Shipped (script 1.10.3) |
 | `get_rack_contents` filters, `health_check.python_version` | Upstream tool changes | Shipped (script 1.10.0) |
 | MCP server on the mcp 2.x API | Infrastructure | Shipped |
 | Installer: symlink default, absolute `uv` path | Infrastructure | Shipped |
@@ -109,6 +110,13 @@ Lists the members Live's Python API exposes on a class or module, from the runni
 - **Settable** = the property object has a setter (`fset`). It does not prove a write succeeds.
 - **Safety:** read-only; path must match `^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){0,3}$`, so no dunder traversal; touches no Set objects.
 - Tests: `tests/properties/test_introspection.py`.
+
+### add_master_device
+
+- **Params:** `device_name`, `category` (optional), as for `load_device_from_browser`.
+- **Returns:** `ok`, `device_index`, `device_name`, `class_name`.
+- Upstream `load_device_from_browser` / `add_device` take only a regular `track_index`, so nothing could put a device on the master track. The browser-loading body is shared through `_load_browser_device_onto(track, ...)`; this tool passes `song.master_track`.
+- Tests: `tests/arrangement/test_load_device_from_browser.py`.
 
 ## Infrastructure
 

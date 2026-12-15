@@ -1,6 +1,6 @@
 # ALiveMCP — Ableton Live MCP Server
 
-Control Ableton Live with AI. ALiveMCP exposes **230 LiveAPI tools** as a [Model Context Protocol](https://modelcontextprotocol.io/) server — plug it into Claude Code, Claude Desktop, or any MCP-compatible client and let AI agents compose music, manage tracks, edit MIDI, and control devices directly. See the wiki index for a navigable per-tool list: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
+Control Ableton Live with AI. ALiveMCP exposes **231 LiveAPI tools** as a [Model Context Protocol](https://modelcontextprotocol.io/) server — plug it into Claude Code, Claude Desktop, or any MCP-compatible client and let AI agents compose music, manage tracks, edit MIDI, and control devices directly. See the wiki index for a navigable per-tool list: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Ableton Live](https://img.shields.io/badge/Ableton%20Live-11%2F12-blue.svg)](https://www.ableton.com/)
@@ -29,7 +29,7 @@ Two components, both required:
 
 ## Features
 
-- **230 LiveAPI Tools** - Covers 44+ functional categories of Ableton Live's Python API
+- **231 LiveAPI Tools** - Covers 44+ functional categories of Ableton Live's Python API
 - **MCP Native** - Works directly with Claude Code, Claude Desktop, and any MCP client
 - **Thread-Safe Architecture** - Queue-based design for reliable communication
 - **Real-Time Control** - Low latency for live performance
@@ -42,7 +42,7 @@ Two components, both required:
 
 ## Coverage Methodology
 
-This implementation provides **230 tools across 44+ categories** based on:
+This implementation provides **231 tools across 44+ categories** based on:
 
 - **Primary Source**: [Ableton Live API Documentation](https://docs.cycling74.com/max8/vignettes/live_api_overview) (Cycling '74)
 - **Reference**: [Live API Doc Archive](https://nsuspray.github.io/Live_API_Doc/) (versions 9.7 - 11.0)
@@ -114,7 +114,7 @@ This implementation provides **230 tools across 44+ categories** based on:
 
 Category rows are thematic and may overlap. For the canonical count, see `ALiveMCP_Remote/tools/core/registry.py` and `docs/API_REFERENCE.md`.
 
-**Total: 230 Tools**
+**Total: 231 Tools**
 See the wiki index for a quick, navigable tool inventory: [docs/wiki/INDEX.md](docs/wiki/INDEX.md)
 
 ## Quick Start
@@ -210,7 +210,7 @@ uv pip install ruff pytest pytest-cov
 ## Documentation
 
 - **[Installation Guide](docs/INSTALLATION.md)** - Detailed installation instructions
-- **[API Reference](docs/API_REFERENCE.md)** - Complete list of all 230 tools
+- **[API Reference](docs/API_REFERENCE.md)** - Complete list of all 231 tools
 - **Agent artifacts**: `docs/tool_manifest.json`, `docs/AGENT_INDEX.json`, `docs/IMPACT_MAP_TOOL_SURFACE.md`, `docs/IMPACT_MAP_RUNTIME_DISPATCH.md`
 - **[Troubleshooting](docs/TROUBLESHOOTING.md)** - Common issues and solutions
 - **[Testing Guide](TESTING.md)** - Unit tests and mock server

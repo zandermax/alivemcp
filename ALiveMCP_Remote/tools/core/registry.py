@@ -283,4 +283,5 @@ AVAILABLE_TOOLS = [
     "list_behaviors",
     "get_active_behaviors",
     "get_tick_rate",
+    "add_master_device",
 ]

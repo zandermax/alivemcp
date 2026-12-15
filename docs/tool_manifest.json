@@ -4,8 +4,8 @@
     "ALiveMCP_Remote/tools/core/registry.py",
     "mcp_server_tool_defs.py"
   ],
-  "generated_at": "2026-12-13T20:58:41.597084+00:00Z",
-  "tool_count": 230,
+  "generated_at": "2026-12-15T22:30:27.712225+00:00Z",
+  "tool_count": 231,
   "tools": [
     {
       "name": "add_device",
@@ -26,6 +26,28 @@
         },
         "required": [
           "track_index",
+          "device_name"
+        ]
+      }
+    },
+    {
+      "name": "add_master_device",
+      "in_registry": true,
+      "in_mcp_defs": true,
+      "description": "Load a device from the Live browser onto the master track by name.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "device_name": {
+            "type": "string",
+            "description": "Case-insensitive device name; exact match preferred, then unique substring"
+          },
+          "category": {
+            "type": "string",
+            "description": "Browser category to search first: audio_effects, instruments, midi_effects, drums, sounds, user_library, plugins"
+          }
+        },
+        "required": [
           "device_name"
         ]
       }
