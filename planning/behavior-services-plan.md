@@ -1,12 +1,21 @@
 ---
-status: ready
+status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: not started
-current_step: not started
-next_action: User may approve the plan to begin Phase 1; no implementation starts on plan creation alone.
+current_phase: Phase 1
+current_step: P1.S2
+next_action: Implement P1.S2 (TriggerWatcher service and tests), run its Check, commit.
 blockers: none
+plan_checker_review:
+  verdict: ready
+  cycle: 1 of 2
+  fingerprint: 706fa66415846d3c834ee826b403053d45e1a47854bdaa15be39b38531090049
+  reviewed_at: 2026-12-16T00:33:00+01:00
+  phase_1_approval: user instruction "Start!" 2026-12-16T00:30
+  execution_notes: "git add -- <new paths> before commit; run ruff format on changed files before Checks (hook reformats); keep new test files <=300 lines; P1.S3 passes services as cls(song, log, services); host skips Set walk when no patterns are registered"
+  cycle_0: "not-ready 2026-12-16T00:20:52+01:00 (E1-E6, W1-W10); repaired 2026-12-16 with user decisions D1=(b) local per-step commits, D2=(a) single bump in P7.S3"
+  fingerprint_method: SHA-256 of LF-normalized body from H1 through Phase 7 Checkpoint, excluding frontmatter and Progress Log; status markers normalized to [ ]; trailing whitespace stripped; blank-line runs collapsed
 ---
 
 # Shared Behavior Services and Glide Quantize/Snap Plan
@@ -22,7 +31,11 @@ blockers: none
   - Quantized starts, pending-start replacement, Snap, and transport-stopped behavior are covered by pure-Python tests.
   - Installer repeat runs and symlink/copy/different-link cases are covered by temporary-directory tests.
   - Installation and Live test guidance are complete and accessible from existing documentation.
-  - New and modified Python files remain no more than 300 lines and Python 3.7-compatible.
+  - New and modified non-test Python files (`ALiveMCP_Remote/`, `installer/`, `scripts/`, `maint/`, top-level `*.py`; `tests/` and `examples/` excluded, matching the pre-commit hook) remain no more than 300 lines, verified by `LENGTH_CHECK`.
+  - Python 3.7 syntax compatibility is enforced only by ruff `target-version = "py37"` (no 3.7 interpreter available); true 3.7 runtime compatibility is unverified until Live testing.
+- Standard commands:
+  - `LENGTH_CHECK` = `python3 scripts/check_file_length.py $(find ALiveMCP_Remote installer scripts maint -name '*.py') *.py` (the script checks only argv paths; running it with no arguments checks nothing).
+  - Tests and lint use `.venv/bin/pytest` / `.venv/bin/ruff`; `make test` already prefers `.venv/bin/pytest`.
 - Constraints and assumptions:
   - All Set reads and writes remain in `update_display()` on Live's main thread.
   - No new MCP tools or backward-incompatible changes to `list_behaviors` or `get_active_behaviors`.
@@ -39,21 +52,23 @@ blockers: none
 5. Mark a step `[x]` only after running and recording its narrow Check. Interactive mode stops for user-test evidence whenever Live or credentials are involved.
 6. Persist state before implementation, on handoff or block, and after every verified step. Frontmatter owns mutable state; step entries own evidence.
 7. If a step's premise proves false or needs changes outside scope, mark it `[!]`, record evidence, and ask for guidance rather than improvising.
-8. Git inspection requires an explicit Git operation or concrete plan prerequisite. Never stage, commit, branch, push, or run destructive Git commands. Suggest a commit message only if the user later requests one.
-9. Each implementation step leaves the applicable suite green and produces one commit. A step commit contains only that step's coherent files and tests; do not combine steps.
+8. Git: the user granted (2026-12-16) one local commit per verified implementation step on the current branch. Git inspection is limited to what that commit needs. Never branch, push, amend, rebase, reset, checkout, restore, or run other destructive Git commands. Commit with explicit paths (`git commit -m ... -- <paths>`) so unrelated staged files are excluded; never bypass hooks.
+9. Each implementation step leaves the applicable suite green and produces one commit after its Check passes. A step commit contains only that step's files, tests, and the plan's evidence update; do not combine steps.
 10. Phase gate: run the phase's full Validation, compare against Completion criteria, and stop for the interactive checkpoint. No phase boundary starts itself.
 11. On phase completion, compact each step to a one-line Check/result record and remove command/outcome duplication from Progress Log.
 12. A step or phase is not complete until expected output is persistent and verified.
 
 ## Decisions
 
-- Trigger timing: use pure polling for trigger-edge detection. A listener is not justified by the measured tick jitter for this plan: polling already matches the live contract, while a pending quantized start can be replaced correctly at tick edge; exact sub-tick press time would require rescan/listener lifecycle work with no MCP or Set thread crossovers. State this in the code and tests.
-- Instance keys: retain track kind/index plus device path and macro index for compatibility, but add a stable rescanning lookup key from rack identity and target/trigger parameter identity where the Live API can expose it. If object identity is unavailable in tests or Live, fall back to the current key. Renames and moves can still remap; the key must not depend on track names.
+- Trigger timing: use pure polling for trigger-edge detection, matching the current engine. Rationale (unmeasured; no jitter measurement exists): polling at the ~100 ms `update_display()` tick avoids listener lifecycle and "Changes cannot be triggered by notifications" issues, and a pending quantized start can be replaced correctly at tick edge. State this in the code and tests.
+- Instance keys: the current key (`scanner._pairs_in_rack`) is `track_name|device_path|macro_index`. From Phase 3 the key becomes `track_kind|track_index|device_path|macro_index`, so renaming a track no longer resets state; moving/reordering tracks or devices still remaps. Live object identity is not used (stability unverified). P3.S3 adds a rename test. Records keep the same JSON fields.
 - Set index interface:
-  - `SetIndex.rescan(song) -> dict(pattern, matches)` walks all tracks and rack devices once.
-  - Each match is `{"track": {...}, "device": {"name": str, "path": str}, "rack": rack, "trigger": parameter, "target": parameter, "snap": parameter_or_none, "macro_index": int}`.
-  - Behaviors register macro-name patterns and own name parsing; the index stores only normalized patterns and returns parameter objects.
-- Trigger watcher interface: `TriggerWatcher.register(pattern, owner_key, trigger)`, `tick()` reads values and emits `on`, `off`, or `changed` edge records to the behavior. State is plain `TriggerState`; no Live notifications or Set writes.
+  - `SetIndex(song)`; `register(name, pattern)` takes a compiled regex matched against macro names; `rescan()` walks all tracks and rack devices once and returns and stores `{name: [match, ...]}`; `matches(name)` returns the last result. `song=None` yields empty results.
+  - Each match is a dict `{"track": {"kind", "index", "name"}, "device": {"name": str, "path": str}, "rack": rack, "trigger": parameter, "target": parameter, "macro_index": int}`; a `"snap"` entry is added in Phase 5. A macro with no following macro, or whose next macro is `Chain Selector`, is not a match (same rules as today's scanner).
+  - Behaviors register macro-name patterns and own name parsing; the index returns parameter objects only.
+  - The traversal helpers `_all_tracks`/`_walk_devices` move from `glide/scanner.py` into `services/set_index.py` (as `all_tracks`/`walk_devices`), and `scanner.py` imports them so its output is unchanged until Phase 3.
+- Rescan ownership: `BehaviorHost` owns a 2.0 s rescan timer for `SetIndex` from Phase 1 and `active(rescan=True)` also calls `SetIndex.rescan()`. Glide keeps its own 2.0 s scan until Phase 3, so the single-walk success criterion is reached in Phase 3.
+- Trigger watcher interface: `TriggerWatcher.watch(key, parameter)`, `retain(keys)` (forget keys not present after a rescan), `tick()` reads values and returns a list of `(key, "on"|"off")` edges only for keys whose on-state changed since the previous read. On-state is `value > (min + max) / 2`. The first read after `watch` records state without emitting. A parameter that raises on read is dropped and reported via the host log. No Live notifications or Set writes.
 - Clock interface: inject an object providing `wall_now()`, `tempo`, `time_signature`, `transport_is_playing`, `song_position_beats`, `bar_length_seconds`, and `grid_boundary(grid)`; a plain fake provides fixed values.
 - Animator interface: `set_target(key, parameter, target_position, duration_seconds, start_at=None, snap=False)`, `tick(now)`, `cancel(key)`, `state(key)`, and `rescan()`/`drop_dead` support. It writes only in `_write` when enabled and changed, clamps range, drops dead objects, supports 0-duration completion on the starting tick, and reverses from the current written position.
 - Quantize syntax:
@@ -67,7 +82,7 @@ blockers: none
 - Installer `--yes` policy: a correct local symlink is unchanged and prints `already linked`; a symlink to another clone is relinked to this repo; a copied folder is replaced by a symlink on macOS/Linux and by the existing copy default on Windows unless Developer Mode is available. This conservative policy is explicit and testable.
 - Malformed quantize syntax: ignore the quantize suffix and log no ramp-start change; existing Glide timing remains immediate. Unsupported grid fractions are not scheduled.
 - Live evidence: each user test record contains `phase`, `build/version`, `action`, `observed output/state`, and `result=pass|fail|blocked`; unit-test success alone never converts a Live checkpoint to pass.
-- Commit/version strategy: add a version bump in the first user-visible behavior or installer milestone, not infrastructure-only internals, and bump once at the final integration milestone after feature behavior is complete. The exact bump is determined from current release conventions during phase elaboration.
+- Version strategy (user decision D2, 2026-12-16): bump exactly once, in P7.S3. The authoritative version is `__version__` in `ALiveMCP_Remote/__init__.py` (currently 1.10.4; the one `scripts/check_version_bump.sh` checks). `pyproject.toml` (2.0.0) is not changed unless P7 elaboration finds an existing sync convention; if unclear, ask the user then. The bump size (minor vs patch) is decided at P7 elaboration.
 
 ## Deferred Items
 
@@ -83,15 +98,16 @@ Host-owned Set index and trigger watcher, with plain-fake tests, while Glide con
 
 ### Completion criteria
 
-- A Set walk is centralized and rescans once on demand or at the 2-second timer.
+- `SetIndex` exists in `behaviors/services/`, is owned by `BehaviorHost`, rescans on the host's 2.0 s timer and on `active(rescan=True)`, and is covered by tests (nested chains, return chains, return/master tracks, Chain Selector skip, `song=None`). The single Set walk is reached in Phase 3, when Glide stops scanning.
 - Behavior patterns are registered on the Set index and return match records without scanner-specific naming logic.
-- Trigger edges are emitted only on value changes and no Live notifications are used.
-- Existing behavior tests remain green.
+- Trigger edges are emitted only on on-state changes and no Live notifications are used.
+- Existing behavior tests remain green with unchanged assertions; `glide/scanner.py` output is unchanged.
 
 ### Context
 
-- Relevant files: `ALiveMCP_Remote/behaviors/host.py`, `behaviors/registry.py`, `behaviors/glide/scanner.py`, and `tests/behaviors/`.
+- Relevant files: `ALiveMCP_Remote/behaviors/host.py`, `behaviors/glide/scanner.py`, `tests/behaviors/` (fakes `Param`, `Rack`, `Track`, `Song` in `test_glide_engine.py`). `behaviors/registry.py` does not change in Phase 1.
 - Preserve `BehaviorHost` isolation: one behavior exception must not stop another.
+- Existing host tests build `BehaviorHost(None, log, (FakeBehavior,))` and the host calls `cls(song, log)`; that must keep working.
 - The Set index must remain read-only and main-thread-only.
 
 ### Dependencies and risks
@@ -102,21 +118,22 @@ Host-owned Set index and trigger watcher, with plain-fake tests, while Glide con
 
 ### Steps
 
-- [ ] P1.S1: Add `ALiveMCP_Remote/behaviors/services/set_index.py` with one all-track/rack walk and pattern registration; migrate nested rack traversal without behavior-specific name parsing.
-  - Files: new set-index service; `behaviors/host.py`; `behaviors/registry.py`; behavior tests.
-  - Check: step; `pytest -q tests/behaviors/test_behavior_host_and_tools.py tests/behaviors/test_glide_engine.py` and `python3 scripts/check_file_length.py`.
+- [x] P1.S1: Add `ALiveMCP_Remote/behaviors/services/__init__.py` and `services/set_index.py` implementing the `SetIndex` interface in Decisions; move `_all_tracks`/`_walk_devices` there as `all_tracks`/`walk_devices` and make `glide/scanner.py` import them (no output change). No host change in this step.
+  - Files: `behaviors/services/__init__.py`, `behaviors/services/set_index.py`, `behaviors/glide/scanner.py`, new `tests/behaviors/test_set_index.py`.
+  - Check: step; `.venv/bin/pytest -q tests/behaviors/test_set_index.py tests/behaviors/test_glide_engine.py tests/behaviors/test_behavior_host_and_tools.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: none.
+  - Evidence: 2026-12-16 pytest (with --no-cov) 26 passed; ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P1A
   - Tier: standard
-- [ ] P1.S2: Add `ALiveMCP_Remote/behaviors/services/trigger_watcher.py` and host-owned lifecycle, emitting on/off edges only in `tick()`.
-  - Files: new trigger-watcher service; host; new pure-fake watcher tests.
-  - Check: step; focused trigger-watcher test command plus `python3 scripts/check_file_length.py`.
+- [ ] P1.S2: Add `ALiveMCP_Remote/behaviors/services/trigger_watcher.py` implementing the `TriggerWatcher` interface in Decisions (on/off edges only, emitted only from `tick()`, first read silent, dead parameters dropped and logged).
+  - Files: `behaviors/services/trigger_watcher.py`, new `tests/behaviors/test_trigger_watcher.py`.
+  - Check: step; `.venv/bin/pytest -q tests/behaviors/test_trigger_watcher.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P1.S1.
   - Group: P1B
   - Tier: standard
-- [ ] P1.S3: Keep Glide on the legacy scanner for this phase, add host DI for services, and prove behavior isolation and backward-compatible active records.
+- [ ] P1.S3: Make `BehaviorHost` own services: accept an optional `clock=time.time`; build one shared `SetIndex(song)`; rescan it on a 2.0 s timer in `tick()` and in `active(rescan=True)`; pass a services bundle (`set_index`, `log`, and a per-behavior `TriggerWatcher`) only to behavior classes declaring `USES_SERVICES = True` (others still get `cls(song, log)`). Set-index rescan failures are logged once and never stop behavior ticks. Glide stays on its legacy scanner.
   - Files: `behaviors/host.py`; `tests/behaviors/test_behavior_host_and_tools.py`.
-  - Check: step; `make test` and `ruff check .`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P1.S1, P1.S2.
   - Group: P1S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -124,14 +141,14 @@ Host-owned Set index and trigger watcher, with plain-fake tests, while Glide con
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
-- `pytest -q tests/behaviors/test_behavior_host_and_tools.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
+- `.venv/bin/pytest -q tests/behaviors/`
 
 ### Checkpoint
 
-- No independent Live user test yet.
-- User review: resume to approval for the concrete Phase 1 steps and their commit boundary.
+- No independent Live user test yet (Glide behavior is unchanged in Phase 1).
+- After Phase 1: user reviews the validation output and confirms before Phase 2 steps are elaborated or executed.
 
 ## Phase 2: Injectable Clock and Animator
 
@@ -161,19 +178,19 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
 
 - [ ] P2.S1: Create `ALiveMCP_Remote/behaviors/services/clock.py` with an injectable wall clock and derived tempo, signature, transport, beat position, bar length, and beat/bar/fraction boundaries.
   - Files: new clock service; clock tests.
-  - Check: step; focused clock tests plus `python3 scripts/check_file_length.py`.
+  - Check: step; focused clock tests plus `LENGTH_CHECK`.
   - Depends: P1.S3.
   - Group: P2S1 (single-agent; no parallel sibling)
   - Tier: standard
 - [ ] P2.S2: Create `ALiveMCP_Remote/behaviors/services/animator.py` with key states, reversal, 0-duration completion, disabled-object skips, range clamping, change-only writes, and dead-object drops.
   - Files: new animator service; animator tests.
-  - Check: step; focused animator tests plus `ruff check .`.
+  - Check: step; focused animator tests plus `.venv/bin/ruff check .`.
   - Depends: P2.S1.
   - Group: P2S2 (single-agent; no parallel sibling)
   - Tier: deep
 - [ ] P2.S3: Add service construction to `BehaviorHost`, inject plain fakes in tests, and run a full phase gate.
   - Files: `behaviors/host.py`; behavior test helpers.
-  - Check: phase; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
   - Depends: P2.S1, P2.S2.
   - Group: P2S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -181,8 +198,8 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - Focused pure-Python clock/animator tests.
 
 ### Checkpoint
@@ -218,19 +235,19 @@ Glide becomes a thin behavior declaration and handler layer backed by SetIndex, 
 
 - [ ] P3.S1: Move Glide name parsing and instance declaration into thin behavior code; register macro patterns on SetIndex and stop engine-owned Set walking.
   - Files: `behaviors/glide/scanner.py`; `behaviors/glide/engine.py`; behavior registry/tests.
-  - Check: step; existing Glide scanner tests plus `python3 scripts/check_file_length.py`.
+  - Check: step; existing Glide scanner tests plus `LENGTH_CHECK`.
   - Depends: P2.S3.
   - Group: P3S1 (single-agent; no parallel sibling)
   - Tier: standard
 - [ ] P3.S2: Replace `_GlideState` ramp writes with Animator calls while preserving idle follow, reversal, 0-bars, and 2-second rescan timing.
   - Files: `behaviors/glide/engine.py`; `tests/behaviors/test_glide_engine.py`.
-  - Check: step; `pytest -q tests/behaviors/test_glide_engine.py`.
+  - Check: step; `.venv/bin/pytest -q tests/behaviors/test_glide_engine.py`.
   - Depends: P3.S1.
   - Group: P3S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [ ] P3.S3: Preserve existing instance JSON and add backward-compatibility assertions for state, settings, track, device, target, and position.
+- [ ] P3.S3: Preserve existing instance JSON and add backward-compatibility assertions for state, settings, track, device, target, and position; switch to the `kind|index|path|macro_index` key and test that renaming a track keeps its Glide state.
   - Files: engine and behavior host/tool tests.
-  - Check: phase; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
   - Depends: P3.S1, P3.S2.
   - Group: P3S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -238,8 +255,8 @@ Glide becomes a thin behavior declaration and handler layer backed by SetIndex, 
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - Existing `tests/behaviors/test_glide_engine.py` plus host/tool tests.
 
 ### Checkpoint
@@ -289,7 +306,7 @@ Opt-in quantized parsing and pending-start state, including bar/beat boundaries 
   - Tier: deep
 - [ ] P4.S3: Report `state=waiting`, boundary beats, and existing backward-compatible fields without new MCP tools.
   - Files: Glide engine; behavior host/tool tests.
-  - Check: phase; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
   - Depends: P4.S2.
   - Group: P4S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -297,8 +314,8 @@ Opt-in quantized parsing and pending-start state, including bar/beat boundaries 
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - Focused quantize tests for early/late press, replacement, stopped transport, and pending records.
 
 ### Checkpoint
@@ -347,7 +364,7 @@ Case-insensitive word-boundary Snap macro detection directly after each Glide ta
   - Tier: deep
 - [ ] P5.S3: Add `Snap` to Glide `CONTROLS` and `settings.snap` to instance records; preserve existing records when no Snap macro exists.
   - Files: Glide engine; behavior host/tool tests.
-  - Check: phase; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
   - Depends: P5.S2.
   - Group: P5S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -355,8 +372,8 @@ Case-insensitive word-boundary Snap macro detection directly after each Glide ta
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - Snap pure-fake tests plus existing host/tool tests.
 
 ### Checkpoint
@@ -400,13 +417,13 @@ An installer path that is safe and idempotent for repeat runs, with `--yes`/`mak
   - Tier: standard
 - [ ] P6.S2: Implement relink/copy replacement, stale-copy warnings, `--yes` defaults, and `make install-live`; print remaining manual steps at completion.
   - Files: `installer/_remote_script.py`; `install.py`; `Makefile`; `_ui.py` as needed.
-  - Check: step; repeat-run and temporary-directory tests, plus `ruff check .`.
+  - Check: step; repeat-run and temporary-directory tests, plus `.venv/bin/ruff check .`.
   - Depends: P6.S1.
   - Group: P6B
   - Tier: standard
 - [ ] P6.S3: Run the installer test matrix across correct symlink, foreign symlink, stale copy, fresh copy, and not-installed branches.
   - Files: `tests/installer/` and installer implementation.
-  - Check: phase; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
   - Depends: P6.S1, P6.S2.
   - Group: P6S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -414,8 +431,8 @@ An installer path that is safe and idempotent for repeat runs, with `--yes`/`mak
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - Focused temporary-directory installer tests.
 
 ### Checkpoint
@@ -470,7 +487,7 @@ Updated behavior and port docs, short installation/test guide, and a version bum
   - Tier: standard
 - [ ] P7.S4: Run final repository and documentation validation and preserve Live verification evidence as a persisted user record.
   - Files: no implementation files unless a failed check requires a source fix.
-  - Check: final; `make test`, `ruff check .`, `python3 scripts/check_file_length.py`, `python3 maint/verify_docs_tools.py`, `python3 scripts/generate_from_wiki.py --check`.
+  - Check: final; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`, `python3 maint/verify_docs_tools.py`, `python3 scripts/generate_from_wiki.py --check`.
   - Depends: P7.S3.
   - Group: P7S4 (single-agent; no parallel sibling)
   - Tier: standard
@@ -478,8 +495,8 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 ### Validation
 
 - `make test`
-- `ruff check .`
-- `python3 scripts/check_file_length.py`
+- `.venv/bin/ruff check .`
+- `LENGTH_CHECK`
 - `python3 maint/verify_docs_tools.py`
 - `python3 scripts/generate_from_wiki.py --check`
 - `make docs-check` if documentation or MCP manifests change
@@ -500,3 +517,5 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: Canonical plan drafted from the brief and repository current state; future phases intentionally not step-elaborated.
 - 2026-12-16: Independent plan review returned not-ready for missing concrete steps and installer `--yes` ambiguity; plan repaired with per-step files, Checks, dependencies, and conservative installer decisions.
 - 2026-12-16: Second independent plan review found commit-boundary and Group metadata inconsistencies; repaired by defining one commit per step and adding a Group to every step.
+- 2026-12-16: Executor admission review (plan-checker) returned not-ready with E1-E6; execution blocked pending user decisions D1/D2 and plan repairs.
+- 2026-12-16: User chose D1=(b) and D2=(a); repaired E1-E6 and W1-W10 (LENGTH_CHECK, venv commands, Phase 1 steps re-elaborated, key/version decisions corrected).

@@ -12,6 +12,8 @@ Name format:  "Glide"        -> down 2 bars, up 1 bar
 
 import re
 
+from ..services.set_index import all_tracks, walk_devices
+
 DEFAULT_DOWN_BARS = 2.0
 DEFAULT_UP_BARS = 1.0
 
@@ -60,32 +62,6 @@ def parse_glide_name(name):
     return (down, float(up) if up is not None else down)
 
 
-def _all_tracks(song):
-    """Return (kind, index, track) for regular, return and master tracks."""
-    tracks = [("track", i, t) for i, t in enumerate(song.tracks)]
-    tracks += [("return", i, t) for i, t in enumerate(song.return_tracks)]
-    master = getattr(song, "master_track", None)
-    if master is not None:
-        tracks.append(("master", 0, master))
-    return tracks
-
-
-def _walk_devices(devices, prefix):
-    """Yield (path, device) for every device, recursing into rack chains."""
-    for index, device in enumerate(devices):
-        path = prefix + str(index)
-        yield path, device
-        if getattr(device, "can_have_chains", False) is not True:
-            continue
-        chain_groups = [("c", device.chains)]
-        if hasattr(device, "return_chains"):
-            chain_groups.append(("r", device.return_chains))
-        for tag, chains in chain_groups:
-            for chain_index, chain in enumerate(chains):
-                sub = f"{path}.{tag}{chain_index}."
-                yield from _walk_devices(chain.devices, sub)
-
-
 def _pairs_in_rack(track_ref, path, rack):
     params = list(rack.parameters)
     pairs = []
@@ -107,9 +83,9 @@ def _pairs_in_rack(track_ref, path, rack):
 def find_glide_pairs(song):
     """Walk every track's devices and return all Glide pairs found."""
     pairs = []
-    for kind, index, track in _all_tracks(song):
+    for kind, index, track in all_tracks(song):
         track_ref = {"kind": kind, "index": index, "name": str(getattr(track, "name", "?"))}
-        for path, device in _walk_devices(track.devices, ""):
+        for path, device in walk_devices(track.devices, ""):
             if getattr(device, "can_have_chains", False) is True:
                 pairs.extend(_pairs_in_rack(track_ref, path, device))
     return pairs
