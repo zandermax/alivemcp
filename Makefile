@@ -38,7 +38,7 @@ lint:
 
 lint-md:
 	@echo "Linting tracked Markdown files in alivemcp..."
-	git ls-files -z '*.md' | xargs -0 npx --yes --prefix ../Music markdownlint-cli2 -c ./.markdownlint.json || true
+	git ls-files -z '*.md' | xargs -0 npx --yes $$([ -d ../Music ] && echo --prefix ../Music) markdownlint-cli2 -c ./.markdownlint.json || true
 
 lint-fix:
 	ruff check . --fix

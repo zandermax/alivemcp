@@ -37,6 +37,8 @@ ignore = [
 "ALiveMCP_Remote/**" = ["F821"]  # Live module is injected by Ableton at runtime
 
 [tool.ruff.format]
+# Python blocks in Markdown are often fragments (docstring or method bodies); leave them as written.
+exclude = ["*.md"]
 quote-style = "double"
 indent-style = "space"
 
