@@ -4,8 +4,8 @@ mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
 current_phase: Phase 2
-current_step: P2.S2
-next_action: Implement P2.S2 (Animator service and tests), run its Check, commit.
+current_step: P2.S3
+next_action: Implement P2.S3 (host builds Clock and per-behavior Animator), run phase Check, commit.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -197,13 +197,14 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
   - Evidence: 2026-12-16 pytest 6 passed (first run caught an on-boundary wait of 1e-7 beats; fixed so within-tolerance returns wall now); ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P2S1 (single-agent; no parallel sibling)
   - Tier: standard
-- [-] P2.S2: Create `ALiveMCP_Remote/behaviors/services/animator.py` implementing the Animator semantics above.
+- [x] P2.S2: Create `ALiveMCP_Remote/behaviors/services/animator.py` implementing the Animator semantics above.
   - Files: `behaviors/services/animator.py`; new `tests/behaviors/test_animator.py` (linear ramp, mid-ramp reversal from current position, 0-duration and snap completing on the starting tick, pending start writes nothing then starts, back-dated start, idle follow, disabled skip, clamping, change-only writes, dead-parameter drop isolation, cancel/retain/state).
   - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/test_animator.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S1.
+  - Evidence: 2026-12-16 pytest 9 passed; ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P2S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [ ] P2.S3: In `BehaviorHost`, build one shared `Clock(song, wall=clock)` and add `clock` (shared) and `animator` (one `Animator(wall=clock, log=log)` per behavior) to `Services`. Test that the injected wall clock reaches both and that animators are per-behavior. Glide stays unchanged.
+- [-] P2.S3: In `BehaviorHost`, build one shared `Clock(song, wall=clock)` and add `clock` (shared) and `animator` (one `Animator(wall=clock, log=log)` per behavior) to `Services`. Test that the injected wall clock reaches both and that animators are per-behavior. Glide stays unchanged.
   - Files: `behaviors/host.py`; `tests/behaviors/test_behavior_host_and_tools.py`.
   - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S1, P2.S2.
