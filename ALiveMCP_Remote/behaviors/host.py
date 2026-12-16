@@ -9,6 +9,8 @@ errors are logged once.
 import time
 
 from .registry import BEHAVIOR_TYPES
+from .services.animator import Animator
+from .services.clock import Clock
 from .services.set_index import SetIndex
 from .services.trigger_watcher import TriggerWatcher
 
@@ -16,12 +18,15 @@ RESCAN_SECONDS = 2.0
 
 
 class Services:
-    """What a service-using behavior receives: the shared Set index plus its own watcher."""
+    """What a service-using behavior receives: the shared Set index and clock, plus its own
+    trigger watcher and animator."""
 
-    def __init__(self, set_index, log):
+    def __init__(self, set_index, clock, wall, log):
         self.set_index = set_index
+        self.clock = clock
         self.log = log
         self.triggers = TriggerWatcher(log)
+        self.animator = Animator(wall=wall, log=log)
 
 
 class BehaviorHost:
@@ -33,11 +38,13 @@ class BehaviorHost:
         self._next_scan = 0.0
         self._last_error = {}
         self.set_index = SetIndex(song)
+        self.clock = Clock(song, wall=clock)
         self._behaviors = [self._build(cls, song) for cls in behavior_types]
 
     def _build(self, cls, song):
         if getattr(cls, "USES_SERVICES", False):
-            return cls(song, self._log, Services(self.set_index, self._log))
+            services = Services(self.set_index, self.clock, self._clock, self._log)
+            return cls(song, self._log, services)
         return cls(song, self._log)
 
     @property

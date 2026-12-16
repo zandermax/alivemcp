@@ -3,9 +3,9 @@ status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: Phase 2
-current_step: P2.S3
-next_action: Implement P2.S3 (host builds Clock and per-behavior Animator), run phase Check, commit.
+current_phase: Phase 2 complete (checkpoint)
+current_step: Phase 2 checkpoint (awaiting user confirmation)
+next_action: User reviews Phase 2 validation output and confirms; then elaborate Phase 3 steps (thin Glide migration) and present them for approval.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -204,10 +204,11 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
   - Evidence: 2026-12-16 pytest 9 passed; ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P2S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [-] P2.S3: In `BehaviorHost`, build one shared `Clock(song, wall=clock)` and add `clock` (shared) and `animator` (one `Animator(wall=clock, log=log)` per behavior) to `Services`. Test that the injected wall clock reaches both and that animators are per-behavior. Glide stays unchanged.
+- [x] P2.S3: In `BehaviorHost`, build one shared `Clock(song, wall=clock)` and add `clock` (shared) and `animator` (one `Animator(wall=clock, log=log)` per behavior) to `Services`. Test that the injected wall clock reaches both and that animators are per-behavior. Glide stays unchanged.
   - Files: `behaviors/host.py`; `tests/behaviors/test_behavior_host_and_tools.py`.
   - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S1, P2.S2.
+  - Evidence: 2026-12-16 make test 1086 passed (host 100%, animator 99%, clock 96%; uncovered lines are defensive zero-span/non-numeric branches); ruff check All checks passed; LENGTH_CHECK exit 0. Phase 2 Validation satisfied by this run.
   - Group: P2S3 (single-agent; no parallel sibling)
   - Tier: standard
 
@@ -537,3 +538,4 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: User chose D1=(b) and D2=(a); repaired E1-E6 and W1-W10 (LENGTH_CHECK, venv commands, Phase 1 steps re-elaborated, key/version decisions corrected).
 - 2026-12-16: Phase 1 complete (P1.S1 ad92aef, P1.S2 199ee61, P1.S3); awaiting user checkpoint confirmation before Phase 2.
 - 2026-12-16: User confirmed Phase 1 checkpoint ("continue"); Phase 2 steps elaborated with Clock/Animator semantics, awaiting approval.
+- 2026-12-16: Phase 2 complete (P2.S1 e461016, P2.S2 db65d92, P2.S3); awaiting user checkpoint confirmation before Phase 3.

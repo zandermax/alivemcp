@@ -111,6 +111,20 @@ def test_service_behaviors_share_set_index_and_get_own_watcher():
     assert set(host.set_index.patterns) == {"glide"}
 
 
+def test_services_share_clock_with_injected_wall_and_own_animator():
+    clock = Clock()
+    clock.t = 7.0
+    host = BehaviorHost(None, [].append, (ServiceFake, ServiceFake), clock=clock)
+    svc_a, svc_b = (b.services for b in host.behaviors)
+    assert svc_a.clock is host.clock is svc_b.clock
+    assert host.clock.wall_now() == 7.0
+    assert svc_a.animator is not svc_b.animator
+    svc_a.animator.set_target(
+        "k", type("P", (), {"value": 0.0, "min": 0.0, "max": 1.0})(), 1.0, 2.0
+    )
+    assert svc_a.animator.state("k")["start_at"] == 7.0
+
+
 def test_set_index_rescans_on_timer_and_on_active():
     clock = Clock()
     host = BehaviorHost(None, [].append, (ServiceFake,), clock=clock)
