@@ -3,15 +3,16 @@ status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: Phase 1 complete (checkpoint)
-current_step: Phase 1 checkpoint (awaiting user confirmation)
-next_action: User reviews Phase 1 validation output and confirms; then elaborate Phase 2 steps and present them for approval.
+current_phase: Phase 2
+current_step: P2.S2
+next_action: Implement P2.S2 (Animator service and tests), run its Check, commit.
 blockers: none
 plan_checker_review:
   verdict: ready
   cycle: 1 of 2
   fingerprint: 706fa66415846d3c834ee826b403053d45e1a47854bdaa15be39b38531090049
   reviewed_at: 2026-12-16T00:33:00+01:00
+  phase_2_approval: user "approve" 2026-12-16T18:42 (fingerprint 81c940b3f5224999b8e0d6898cea1046073b56b2f949dc8daf867a8d39635694)
   phase_1_approval: user instruction "Start!" 2026-12-16T00:30
   execution_notes: "git add -- <new paths> before commit; run ruff format on changed files before Checks (hook reformats); keep new test files <=300 lines; P1.S3 passes services as cls(song, log, services); host skips Set walk when no patterns are registered"
   cycle_0: "not-ready 2026-12-16T00:20:52+01:00 (E1-E6, W1-W10); repaired 2026-12-16 with user decisions D1=(b) local per-step commits, D2=(a) single bump in P7.S3"
@@ -169,6 +170,17 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
 - Implement only standard-library, Python 3.7-compatible code.
 - Put service interfaces under `ALiveMCP_Remote/behaviors/services/` with one responsibility per file.
 - Animator must never write an unchanged or disabled parameter.
+- Live sources (per lom-schema `docs/lom/song.md`): `song.tempo`, `song.signature_numerator`/`signature_denominator`, `song.is_playing` (bool), `song.current_song_time` (float, quarter-note beats from Arrangement start). Reads only; Clock never writes the song.
+- Clock semantics (elaborated 2026-12-16):
+  - `Clock(song, wall=time.time)`. Missing or zero values fall back to 120 BPM and 4/4; `song=None` means stopped at beat 0.
+  - `beats_per_bar = numerator * 4 / denominator`; `bar_length_seconds = beats_per_bar * 60 / tempo` (matches today's `GlideEngine._bar_seconds`); `beat_length_seconds = 60 / tempo`.
+  - `grid_boundary(grid_beats)` takes a grid in quarter-note beats (Glide later maps `q1` to `beats_per_bar` and `q1/4` to `1.0`). It returns `None` when the transport is stopped or the grid is not positive. Otherwise it returns `(boundary_beats, wall_time_at_boundary)`, where the boundary is the next multiple of the grid at or after the song position, with a 1e-6-beat tolerance so a position on the boundary counts as now. Bars are aligned to beat 0; mid-Set signature changes are unverified and left to Phase 4 Live tests.
+- Animator semantics (elaborated 2026-12-16):
+  - `Animator(wall=time.time, log=None)`. Positions are normalized 0..1 over the parameter's `min..max`.
+  - `set_target(key, parameter, target_position, duration_seconds, start_at=None, snap=False)` starts from the key's current position (its last written value if ramping, otherwise the parameter's current value). `start_at` defaults to now and may be in the past (back-dated) or the future (pending). `snap=True` forces duration 0.
+  - `tick(now=None)`: pending ramps (now before `start_at`) write nothing. Active ramps interpolate linearly; a duration ≤ 0 or progress ≥ 1 completes on that tick. Idle keys follow the parameter's current value (manual tweaks). A write is skipped when the parameter is disabled (`is_enabled` false) or the value is unchanged within 1e-6, and values are clamped to `min..max`. Any exception on read or write drops that key, logs it, and leaves other keys running. `tick` returns the keys dropped.
+  - `cancel(key)` stops a ramp where it is. `retain(keys)` forgets other keys. `state(key)` returns `None` or a dict `{"position", "from", "to", "start_at", "duration", "ramping", "pending"}`.
+  - The Animator does not scale duration by distance; behaviors decide durations, as Glide does today.
 
 ### Dependencies and risks
 
@@ -178,21 +190,22 @@ Host-owned clock and animator services, with deterministic tests for tempo/signa
 
 ### Steps
 
-- [ ] P2.S1: Create `ALiveMCP_Remote/behaviors/services/clock.py` with an injectable wall clock and derived tempo, signature, transport, beat position, bar length, and beat/bar/fraction boundaries.
-  - Files: new clock service; clock tests.
-  - Check: step; focused clock tests plus `LENGTH_CHECK`.
+- [x] P2.S1: Create `ALiveMCP_Remote/behaviors/services/clock.py` implementing the Clock semantics above.
+  - Files: `behaviors/services/clock.py`; new `tests/behaviors/test_clock.py` (tempo/signature fallbacks, 4/4 and 6/8 bar length, bar and beat boundaries early/on/late, stopped transport, non-positive grid, `song=None`).
+  - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/test_clock.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P1.S3.
+  - Evidence: 2026-12-16 pytest 6 passed (first run caught an on-boundary wait of 1e-7 beats; fixed so within-tolerance returns wall now); ruff check All checks passed; LENGTH_CHECK exit 0.
   - Group: P2S1 (single-agent; no parallel sibling)
   - Tier: standard
-- [ ] P2.S2: Create `ALiveMCP_Remote/behaviors/services/animator.py` with key states, reversal, 0-duration completion, disabled-object skips, range clamping, change-only writes, and dead-object drops.
-  - Files: new animator service; animator tests.
-  - Check: step; focused animator tests plus `.venv/bin/ruff check .`.
+- [-] P2.S2: Create `ALiveMCP_Remote/behaviors/services/animator.py` implementing the Animator semantics above.
+  - Files: `behaviors/services/animator.py`; new `tests/behaviors/test_animator.py` (linear ramp, mid-ramp reversal from current position, 0-duration and snap completing on the starting tick, pending start writes nothing then starts, back-dated start, idle follow, disabled skip, clamping, change-only writes, dead-parameter drop isolation, cancel/retain/state).
+  - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/test_animator.py`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S1.
   - Group: P2S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [ ] P2.S3: Add service construction to `BehaviorHost`, inject plain fakes in tests, and run a full phase gate.
-  - Files: `behaviors/host.py`; behavior test helpers.
-  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
+- [ ] P2.S3: In `BehaviorHost`, build one shared `Clock(song, wall=clock)` and add `clock` (shared) and `animator` (one `Animator(wall=clock, log=log)` per behavior) to `Services`. Test that the injected wall clock reaches both and that animators are per-behavior. Glide stays unchanged.
+  - Files: `behaviors/host.py`; `tests/behaviors/test_behavior_host_and_tools.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S1, P2.S2.
   - Group: P2S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -522,3 +535,4 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: Executor admission review (plan-checker) returned not-ready with E1-E6; execution blocked pending user decisions D1/D2 and plan repairs.
 - 2026-12-16: User chose D1=(b) and D2=(a); repaired E1-E6 and W1-W10 (LENGTH_CHECK, venv commands, Phase 1 steps re-elaborated, key/version decisions corrected).
 - 2026-12-16: Phase 1 complete (P1.S1 ad92aef, P1.S2 199ee61, P1.S3); awaiting user checkpoint confirmation before Phase 2.
+- 2026-12-16: User confirmed Phase 1 checkpoint ("continue"); Phase 2 steps elaborated with Clock/Animator semantics, awaiting approval.
