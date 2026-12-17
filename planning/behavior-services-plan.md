@@ -3,9 +3,9 @@ status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: Phase 3
-current_step: P3.S3
-next_action: Implement P3.S3 (kind|index key, record/rename compatibility tests), run phase Check, commit.
+current_phase: Phase 3 complete (checkpoint)
+current_step: Phase 3 User Test (awaiting Live evidence)
+next_action: User runs the Phase 3 Live User Test (Glide 2/1 fade on/off and mid-fade reversal) and reports Passed or Issues found; record as user evidence before Phase 4.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -271,10 +271,11 @@ Glide becomes a thin behavior declaration and handler layer backed by SetIndex, 
   - Evidence: 2026-12-17 pytest tests/behaviors 52 passed; ruff check All checks passed; LENGTH_CHECK exit 0; Glide test diff since e0ff002 is only `_setup` + deleted-object test. Parity fix: `TriggerWatcher.watch` now reads a new key's state immediately (silently), so a toggle between an `active()` rescan and the next tick is still an edge, as with the old engine (new watcher test added).
   - Group: P3S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [-] P3.S3: Switch the pair key to `kind|index|path|macro_index`. Add tests asserting the full instance record for the rest, engaging, engaged and releasing states, a host `active()` record through the real `GlideEngine`, and that renaming a track keeps a running ramp's state across a rescan.
+- [x] P3.S3: Switch the pair key to `kind|index|path|macro_index`. Add tests asserting the full instance record for the rest, engaging, engaged and releasing states, a host `active()` record through the real `GlideEngine`, and that renaming a track keeps a running ramp's state across a rescan.
   - Files: `behaviors/glide/scanner.py`; `tests/behaviors/test_glide_engine.py`.
   - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P3.S1, P3.S2.
+  - Evidence: 2026-12-17 make test 1091 passed (glide/engine 91%; uncovered lines are defensive); ruff check All checks passed; LENGTH_CHECK exit 0. Rename test fails under the old name-based key (verified via in-memory patch) and passes with the new key. Added deleted-target-mid-ramp drop test. Phase 3 Validation satisfied by this run.
   - Group: P3S3 (single-agent; no parallel sibling)
   - Tier: standard
 
@@ -549,3 +550,4 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: User confirmed Phase 1 checkpoint ("continue"); Phase 2 steps elaborated with Clock/Animator semantics, awaiting approval.
 - 2026-12-16: Phase 2 complete (P2.S1 e461016, P2.S2 db65d92, P2.S3); awaiting user checkpoint confirmation before Phase 3.
 - 2026-12-16: User confirmed Phase 2 checkpoint ("continue"); Phase 3 steps elaborated with migration design, awaiting approval.
+- 2026-12-17: Phase 3 complete (P3.S1 3eca73b, P3.S2 d5ace12, P3.S3); awaiting Live User Test evidence.

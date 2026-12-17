@@ -191,3 +191,71 @@ def test_zero_bars_on_is_instant():
     engine.tick()
     assert target.value == 127.0
     assert engine.instances()[0]["state"] == "engaged"
+
+
+def _record(state, position):
+    return {
+        "behavior": "glide",
+        "track": {"kind": "track", "index": 0, "name": "Top Drums"},
+        "device": {"name": "Audio Effect Rack", "path": "0"},
+        "trigger": "Glide 2/1",
+        "target": "Freq",
+        "settings": {"on_bars": 2.0, "off_bars": 1.0},
+        "state": state,
+        "position": position,
+    }
+
+
+def test_full_instance_records_through_every_state():
+    engine, trigger, target, clock = _setup()  # on = 4 s, off = 2 s at 120 BPM
+    assert engine.instances() == [_record("rest", 0.0)]
+    trigger.value = 127.0
+    engine.tick()
+    clock.t = 1.0
+    engine.tick()
+    assert engine.instances() == [_record("engaging", 0.25)]
+    clock.t = 4.0
+    engine.tick()
+    assert engine.instances() == [_record("engaged", 1.0)]
+    trigger.value = 0.0
+    engine.tick()
+    clock.t = 4.5
+    engine.tick()
+    assert engine.instances() == [_record("releasing", 0.75)]
+
+
+def test_host_active_reports_glide_records():
+    trigger, target = Param("Glide 2/1"), Param("Freq")
+    host = BehaviorHost(Song([Track([Rack([trigger, target])])]), lambda msg: None, (GlideEngine,))
+    assert host.active() == [_record("rest", 0.0)]
+    assert host.describe()[0]["active_count"] == 1
+
+
+def test_renaming_track_keeps_running_ramp():
+    trigger, target = Param("Glide 2/1"), Param("Freq")
+    track = Track([Rack([trigger, target])])
+    clock = Clock()
+    host = BehaviorHost(Song([track]), lambda msg: None, (GlideEngine,), clock=clock)
+    host.tick()
+    trigger.value = 127.0
+    host.tick()
+    track.name = "Renamed"
+    clock.t = 2.0
+    host.tick()  # periodic rescan sees the new name
+    [record] = host.active()
+    assert record["track"]["name"] == "Renamed"
+    assert record["state"] == "engaging"
+    assert abs(target.value - 63.5) < 0.01
+    clock.t = 4.0
+    host.tick()
+    assert target.value == 127.0
+
+
+def test_deleted_target_mid_ramp_is_dropped_not_raised():
+    engine, trigger, target, clock = _setup()
+    trigger.value = 127.0
+    engine.tick()
+    del target.value  # reading or writing the deleted target now raises
+    clock.t = 1.0
+    engine.tick()
+    assert engine.pairs == []

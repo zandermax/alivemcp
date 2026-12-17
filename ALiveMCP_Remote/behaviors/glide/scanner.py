@@ -73,7 +73,9 @@ def pairs_from_matches(matches):
         if bars is None:
             continue
         track_ref, device = match["track"], match["device"]
-        key = f"{track_ref['name']}|{device['path']}|{match['macro_index']}"
+        key = "{}|{}|{}|{}".format(
+            track_ref["kind"], track_ref["index"], device["path"], match["macro_index"]
+        )
         label = f"{track_ref['name']} > {device['name']} > {target.name}"
         pairs.append(
             GlidePair(
