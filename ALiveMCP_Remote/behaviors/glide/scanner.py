@@ -1,5 +1,5 @@
 """
-Glide scanner: finds Glide macro pairs in the Live set (read-only walk).
+Glide scanner: builds Glide macro pairs from the shared Set index's matches.
 
 A Glide pair is a rack macro whose name starts with "Glide" (the trigger) plus
 the macro directly after it (the target). Toggling the trigger, e.g. from a
@@ -12,11 +12,13 @@ Name format:  "Glide"        -> down 2 bars, up 1 bar
 
 import re
 
-from ..services.set_index import all_tracks, walk_devices
+from ..services.set_index import SetIndex
 
+NAME = "glide"
 DEFAULT_DOWN_BARS = 2.0
 DEFAULT_UP_BARS = 1.0
 
+GLIDE_PATTERN = re.compile(r"^\s*glide\b", re.I)
 _NUM = r"(\d+(?:\.\d+)?)"
 _GLIDE_NAME = re.compile(r"^\s*glide\b(?:\s+" + _NUM + r"(?:\s*/\s*" + _NUM + r")?)?", re.I)
 
@@ -62,30 +64,35 @@ def parse_glide_name(name):
     return (down, float(up) if up is not None else down)
 
 
-def _pairs_in_rack(track_ref, path, rack):
-    params = list(rack.parameters)
+def pairs_from_matches(matches):
+    """Build Glide pairs from SetIndex matches for GLIDE_PATTERN."""
     pairs = []
-    for index, param in enumerate(params):
-        bars = parse_glide_name(getattr(param, "name", None))
-        if bars is None or index + 1 >= len(params):
+    for match in matches:
+        trigger, target = match["trigger"], match["target"]
+        bars = parse_glide_name(getattr(trigger, "name", None))
+        if bars is None:
             continue
-        target = params[index + 1]
-        if getattr(target, "name", "") == "Chain Selector":
-            continue
-        key = f"{track_ref['name']}|{path}|{index}"
-        label = f"{track_ref['name']} > {rack.name} > {target.name}"
+        track_ref, device = match["track"], match["device"]
+        key = f"{track_ref['name']}|{device['path']}|{match['macro_index']}"
+        label = f"{track_ref['name']} > {device['name']} > {target.name}"
         pairs.append(
-            GlidePair(key, param, target, bars[0], bars[1], label, track_ref, str(rack.name), path)
+            GlidePair(
+                key,
+                trigger,
+                target,
+                bars[0],
+                bars[1],
+                label,
+                track_ref,
+                device["name"],
+                device["path"],
+            )
         )
     return pairs
 
 
 def find_glide_pairs(song):
-    """Walk every track's devices and return all Glide pairs found."""
-    pairs = []
-    for kind, index, track in all_tracks(song):
-        track_ref = {"kind": kind, "index": index, "name": str(getattr(track, "name", "?"))}
-        for path, device in walk_devices(track.devices, ""):
-            if getattr(device, "can_have_chains", False) is True:
-                pairs.extend(_pairs_in_rack(track_ref, path, device))
-    return pairs
+    """Walk every track's devices once and return all Glide pairs found."""
+    index = SetIndex(song)
+    index.register(NAME, GLIDE_PATTERN)
+    return pairs_from_matches(index.rescan()[NAME])

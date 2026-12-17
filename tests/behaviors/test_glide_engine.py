@@ -2,6 +2,7 @@
 
 from ALiveMCP_Remote.behaviors.glide.engine import GlideEngine
 from ALiveMCP_Remote.behaviors.glide.scanner import find_glide_pairs, parse_glide_name
+from ALiveMCP_Remote.behaviors.host import BehaviorHost
 
 
 class Param:
@@ -43,8 +44,9 @@ def _setup(trigger_name="Glide 2/1"):
     trigger, target = Param(trigger_name), Param("Freq")
     song = Song([Track([Rack([trigger, target])])])
     clock = Clock()
-    engine = GlideEngine(song, lambda msg: None, clock=clock)
-    engine.tick()
+    host = BehaviorHost(song, lambda msg: None, (GlideEngine,), clock=clock)
+    engine = host.behaviors[0]
+    host.tick()
     return engine, trigger, target, clock
 
 

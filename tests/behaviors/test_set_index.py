@@ -97,10 +97,12 @@ def test_rescan_replaces_previous_matches():
     rack = Rack(["Glide", "X"])
     song = Song([Track([rack])])
     index = _index(song)
+    assert index.generation == 0
     assert len(index.rescan()["glide"]) == 1
     song.tracks = []
     assert index.rescan()["glide"] == []
     assert index.matches("glide") == []
+    assert index.generation == 2
 
 
 def test_no_song_or_no_patterns_is_empty():

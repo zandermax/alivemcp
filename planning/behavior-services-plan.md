@@ -3,15 +3,16 @@ status: in_progress
 mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
-current_phase: Phase 2 complete (checkpoint)
-current_step: Phase 2 checkpoint (awaiting user confirmation)
-next_action: User reviews Phase 2 validation output and confirms; then elaborate Phase 3 steps (thin Glide migration) and present them for approval.
+current_phase: Phase 3
+current_step: P3.S2
+next_action: Implement P3.S2 (Glide ramps via TriggerWatcher/Animator/Clock), run its Check, commit.
 blockers: none
 plan_checker_review:
   verdict: ready
   cycle: 1 of 2
   fingerprint: 706fa66415846d3c834ee826b403053d45e1a47854bdaa15be39b38531090049
   reviewed_at: 2026-12-16T00:33:00+01:00
+  phase_3_approval: user "approve" 2026-12-17T23:50 (fingerprint 00669c6174d9911f6ac47d424368a4c9cb452ebf29b270c41552a54d379a9e85)
   phase_2_approval: user "approve" 2026-12-16T18:42 (fingerprint 81c940b3f5224999b8e0d6898cea1046073b56b2f949dc8daf867a8d39635694)
   phase_1_approval: user instruction "Start!" 2026-12-16T00:30
   execution_notes: "git add -- <new paths> before commit; run ruff format on changed files before Checks (hook reformats); keep new test files <=300 lines; P1.S3 passes services as cls(song, log, services); host skips Set walk when no patterns are registered"
@@ -247,24 +248,31 @@ Glide becomes a thin behavior declaration and handler layer backed by SetIndex, 
 - Depends on passing Phases 1 and 2.
 - Risk: migration can silently alter ramp reversal or idle follow. Preserve those tests first and add mechanical parity assertions.
 - Recovery: keep the service interfaces small enough to support fallback in one commit.
+- Migration design (elaborated 2026-12-16):
+  - `GlideEngine` sets `USES_SERVICES = True`, takes `(song, log, services)`, and registers `GLIDE_PATTERN` (`^\s*glide\b`, case-insensitive) on `services.set_index`. The host's 2.0 s timer and `active(rescan=True)` drive Set walks. `RESCAN_SECONDS` and `find_glide_pairs` usage leave the engine.
+  - `SetIndex` gains a `generation` counter, incremented on each rescan. Glide rebuilds its pairs (via `scanner.pairs_from_matches`) when the generation changes, either in `tick()` or in `rescan()`. Pair-set change logging is unchanged.
+  - `scanner.py` keeps `parse_glide_name`, `GlidePair`, and the docstring, and adds `pairs_from_matches(matches)`. `find_glide_pairs(song)` stays as a wrapper over a one-off `SetIndex`, so the existing scanner tests run unchanged.
+  - From P3.S2, `TriggerWatcher` supplies on/off edges and `Animator` owns ramps. Per tick: `triggers.tick()`; for each edge, compute the duration as `bars × clock.bar_length_seconds × |to − pos|` and call `animator.set_target(key, target, to, duration)`; then `animator.tick()`. A pair is dropped (and logged as today) when the watcher drops its trigger or `animator.tick()` returns its key. State names: `engaging`/`releasing` while a ramp is running (by direction), otherwise `engaged`/`rest` from the watcher's on-state. Position comes from the animator state, or from the target's current value before any ramp.
+  - Test changes allowed as mechanical interface migration: `_setup` builds `BehaviorHost(song, log, (GlideEngine,), clock=clock)`, takes `host.behaviors[0]`, and runs the first `host.tick()` (this replaces the first `engine.tick()`, which used to rescan). The deleted-object test makes the fake trigger raise on `value` instead of replacing `engine._pairs[0].trigger`. All other assertions stay byte-identical.
 
 ### Steps
 
-- [ ] P3.S1: Move Glide name parsing and instance declaration into thin behavior code; register macro patterns on SetIndex and stop engine-owned Set walking.
-  - Files: `behaviors/glide/scanner.py`; `behaviors/glide/engine.py`; behavior registry/tests.
-  - Check: step; existing Glide scanner tests plus `LENGTH_CHECK`.
+- [x] P3.S1: Add `SetIndex.generation`; add `GLIDE_PATTERN`, `pairs_from_matches`, and the `SetIndex`-backed `find_glide_pairs` to `scanner.py`; make `GlideEngine` a service behavior that syncs pairs from the index instead of walking the Set. Keep `_GlideState` and the old key in this step.
+  - Files: `behaviors/services/set_index.py`, `behaviors/glide/scanner.py`, `behaviors/glide/engine.py`, `tests/behaviors/test_set_index.py` (generation), `tests/behaviors/test_glide_engine.py` (`_setup` only).
+  - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P2.S3.
+  - Evidence: 2026-12-17 pytest tests/behaviors 51 passed; ruff check All checks passed; LENGTH_CHECK exit 0. Sync failures keep previous pairs and log "Glide scan failed" (as before).
   - Group: P3S1 (single-agent; no parallel sibling)
   - Tier: standard
-- [ ] P3.S2: Replace `_GlideState` ramp writes with Animator calls while preserving idle follow, reversal, 0-bars, and 2-second rescan timing.
-  - Files: `behaviors/glide/engine.py`; `tests/behaviors/test_glide_engine.py`.
-  - Check: step; `.venv/bin/pytest -q tests/behaviors/test_glide_engine.py`.
+- [-] P3.S2: Replace `_GlideState`, `_is_on`, `_normalized`, `_write`, and `_bar_seconds` in the engine with `TriggerWatcher`, `Animator`, and `Clock`, as described above, preserving idle follow, reversal, 0-bars, and drop-on-dead behavior.
+  - Files: `behaviors/glide/engine.py`; `tests/behaviors/test_glide_engine.py` (deleted-object test only).
+  - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P3.S1.
   - Group: P3S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [ ] P3.S3: Preserve existing instance JSON and add backward-compatibility assertions for state, settings, track, device, target, and position; switch to the `kind|index|path|macro_index` key and test that renaming a track keeps its Glide state.
-  - Files: engine and behavior host/tool tests.
-  - Check: phase; `make test`, `.venv/bin/ruff check .`, `LENGTH_CHECK`.
+- [ ] P3.S3: Switch the pair key to `kind|index|path|macro_index`. Add tests asserting the full instance record for the rest, engaging, engaged and releasing states, a host `active()` record through the real `GlideEngine`, and that renaming a track keeps a running ramp's state across a rescan.
+  - Files: `behaviors/glide/scanner.py`; `tests/behaviors/test_glide_engine.py`.
+  - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P3.S1, P3.S2.
   - Group: P3S3 (single-agent; no parallel sibling)
   - Tier: standard
@@ -539,3 +547,4 @@ Updated behavior and port docs, short installation/test guide, and a version bum
 - 2026-12-16: Phase 1 complete (P1.S1 ad92aef, P1.S2 199ee61, P1.S3); awaiting user checkpoint confirmation before Phase 2.
 - 2026-12-16: User confirmed Phase 1 checkpoint ("continue"); Phase 2 steps elaborated with Clock/Animator semantics, awaiting approval.
 - 2026-12-16: Phase 2 complete (P2.S1 e461016, P2.S2 db65d92, P2.S3); awaiting user checkpoint confirmation before Phase 3.
+- 2026-12-16: User confirmed Phase 2 checkpoint ("continue"); Phase 3 steps elaborated with migration design, awaiting approval.

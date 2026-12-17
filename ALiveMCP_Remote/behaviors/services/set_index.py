@@ -62,6 +62,7 @@ class SetIndex:
 
     def __init__(self, song):
         self.song = song
+        self.generation = 0
         self._patterns = {}
         self._matches = {}
 
@@ -88,4 +89,5 @@ class SetIndex:
                     if getattr(device, "can_have_chains", False) is True:
                         _rack_matches(self._patterns, track_ref, path, device, found)
         self._matches = found
+        self.generation += 1
         return {key: list(value) for key, value in found.items()}

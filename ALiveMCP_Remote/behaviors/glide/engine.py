@@ -1,18 +1,15 @@
 """
 Glide engine: runs tempo-synced macro sweeps on Live's main thread.
 
-Called once per update_display() tick. Every RESCAN_SECONDS it re-finds the
-Glide pairs (so new or deleted racks are picked up), then for each pair it
-watches the trigger macro and moves the target macro towards its min (off) or
-max (on). No listeners are used: polling a handful of values per tick is
-cheap and avoids "Changes cannot be triggered by notifications" entirely.
+Called once per update_display() tick. The behavior host rescans the shared
+Set index every 2 s; when its generation changes Glide rebuilds its pairs (so
+new or deleted racks are picked up), then for each pair it watches the trigger
+macro and moves the target macro towards its min (off) or max (on). No
+listeners are used: polling a handful of values per tick is cheap and avoids
+"Changes cannot be triggered by notifications" entirely.
 """
 
-import time
-
-from .scanner import find_glide_pairs
-
-RESCAN_SECONDS = 2.0
+from .scanner import GLIDE_PATTERN, NAME, pairs_from_matches
 
 
 class _GlideState:
@@ -57,7 +54,8 @@ def _state_name(state):
 class GlideEngine:
     """Polls Glide triggers and sweeps their targets over a number of bars."""
 
-    NAME = "glide"
+    NAME = NAME
+    USES_SERVICES = True
     SUMMARY = "Toggling a rack macro named Glide sweeps the next macro over a number of bars."
     SETUP = [
         "Put the effect in a rack. Name a macro Glide; the macro after it is the target.",
@@ -76,13 +74,15 @@ class GlideEngine:
         },
     ]
 
-    def __init__(self, song, log, clock=time.time):
+    def __init__(self, song, log, services):
         self.song = song
         self._log = log
-        self._clock = clock
+        self.services = services
+        self._index = services.set_index
+        self._index.register(NAME, GLIDE_PATTERN)
+        self._seen_generation = None
         self._pairs = []
         self._states = {}
-        self._next_scan = 0.0
 
     @property
     def pairs(self):
@@ -99,9 +99,8 @@ class GlideEngine:
         }
 
     def rescan(self):
-        """Re-find Glide pairs now instead of waiting for the next periodic scan."""
-        self._next_scan = self._clock() + RESCAN_SECONDS
-        self._rescan()
+        """Pick up the Set index's latest matches (the host has just rescanned it)."""
+        self._sync()
 
     def instances(self):
         """One JSON-ready record per active Glide pair."""
@@ -125,10 +124,8 @@ class GlideEngine:
         return records
 
     def tick(self):
-        now = self._clock()
-        if now >= self._next_scan:
-            self._next_scan = now + RESCAN_SECONDS
-            self._rescan()
+        now = self.services.clock.wall_now()
+        self._sync()
         for pair in list(self._pairs):
             try:
                 self._step(pair, now)
@@ -137,18 +134,21 @@ class GlideEngine:
                 self._states.pop(pair.key, None)
                 self._log(f"Glide dropped '{pair.label}': {e}")
 
-    def _rescan(self):
+    def _sync(self):
+        if self._index.generation == self._seen_generation:
+            return
+        self._seen_generation = self._index.generation
         try:
-            pairs = find_glide_pairs(self.song)
+            pairs = pairs_from_matches(self._index.matches(NAME))
+            states = {}
+            for pair in pairs:
+                state = self._states.get(pair.key)
+                if state is None:
+                    state = _GlideState(_is_on(pair.trigger), _normalized(pair.target))
+                states[pair.key] = state
         except Exception as e:
             self._log("Glide scan failed: " + str(e))
             return
-        states = {}
-        for pair in pairs:
-            state = self._states.get(pair.key)
-            if state is None:
-                state = _GlideState(_is_on(pair.trigger), _normalized(pair.target))
-            states[pair.key] = state
         if set(states) != set(self._states):
             self._log("Glide: {} pair(s): {}".format(len(pairs), ", ".join(p.label for p in pairs)))
         self._pairs = pairs
