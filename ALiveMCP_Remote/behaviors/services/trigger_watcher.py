@@ -21,8 +21,16 @@ class TriggerWatcher:
         self._states = {}
 
     def watch(self, key, parameter):
-        """Watch `parameter` under `key`; re-watching a key keeps its last state."""
+        """Watch `parameter` under `key`; re-watching a key keeps its last state.
+
+        A new key's state is read now (silently), so a change before the next tick is an edge.
+        """
         self._params[key] = parameter
+        if key not in self._states:
+            try:
+                self._states[key] = is_on(parameter)
+            except Exception:
+                pass  # tick() drops and logs it
 
     def retain(self, keys):
         """Forget every key not in `keys` (call after a rescan)."""

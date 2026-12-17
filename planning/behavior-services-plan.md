@@ -4,8 +4,8 @@ mode: interactive
 canonical_location: planning/behavior-services-plan.md
 last_updated: 2026-12-16
 current_phase: Phase 3
-current_step: P3.S2
-next_action: Implement P3.S2 (Glide ramps via TriggerWatcher/Animator/Clock), run its Check, commit.
+current_step: P3.S3
+next_action: Implement P3.S3 (kind|index key, record/rename compatibility tests), run phase Check, commit.
 blockers: none
 plan_checker_review:
   verdict: ready
@@ -264,13 +264,14 @@ Glide becomes a thin behavior declaration and handler layer backed by SetIndex, 
   - Evidence: 2026-12-17 pytest tests/behaviors 51 passed; ruff check All checks passed; LENGTH_CHECK exit 0. Sync failures keep previous pairs and log "Glide scan failed" (as before).
   - Group: P3S1 (single-agent; no parallel sibling)
   - Tier: standard
-- [-] P3.S2: Replace `_GlideState`, `_is_on`, `_normalized`, `_write`, and `_bar_seconds` in the engine with `TriggerWatcher`, `Animator`, and `Clock`, as described above, preserving idle follow, reversal, 0-bars, and drop-on-dead behavior.
+- [x] P3.S2: Replace `_GlideState`, `_is_on`, `_normalized`, `_write`, and `_bar_seconds` in the engine with `TriggerWatcher`, `Animator`, and `Clock`, as described above, preserving idle follow, reversal, 0-bars, and drop-on-dead behavior.
   - Files: `behaviors/glide/engine.py`; `tests/behaviors/test_glide_engine.py` (deleted-object test only).
   - Check: step; `.venv/bin/pytest -q --no-cov tests/behaviors/`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P3.S1.
+  - Evidence: 2026-12-17 pytest tests/behaviors 52 passed; ruff check All checks passed; LENGTH_CHECK exit 0; Glide test diff since e0ff002 is only `_setup` + deleted-object test. Parity fix: `TriggerWatcher.watch` now reads a new key's state immediately (silently), so a toggle between an `active()` rescan and the next tick is still an edge, as with the old engine (new watcher test added).
   - Group: P3S2 (single-agent; no parallel sibling)
   - Tier: deep
-- [ ] P3.S3: Switch the pair key to `kind|index|path|macro_index`. Add tests asserting the full instance record for the rest, engaging, engaged and releasing states, a host `active()` record through the real `GlideEngine`, and that renaming a track keeps a running ramp's state across a rescan.
+- [-] P3.S3: Switch the pair key to `kind|index|path|macro_index`. Add tests asserting the full instance record for the rest, engaging, engaged and releasing states, a host `active()` record through the real `GlideEngine`, and that renaming a track keeps a running ramp's state across a rescan.
   - Files: `behaviors/glide/scanner.py`; `tests/behaviors/test_glide_engine.py`.
   - Check: phase; `make test`, `.venv/bin/ruff check .`, and `LENGTH_CHECK`.
   - Depends: P3.S1, P3.S2.

@@ -9,46 +9,9 @@ listeners are used: polling a handful of values per tick is cheap and avoids
 "Changes cannot be triggered by notifications" entirely.
 """
 
+from ..services.animator import normalized
+from ..services.trigger_watcher import is_on
 from .scanner import GLIDE_PATTERN, NAME, pairs_from_matches
-
-
-class _GlideState:
-    __slots__ = ("last_on", "pos", "ramp_from", "ramp_to", "ramp_start", "ramp_dur")
-
-    def __init__(self, on, pos):
-        self.last_on = on
-        self.pos = pos
-        self.ramp_from = pos
-        self.ramp_to = pos
-        self.ramp_start = 0.0
-        self.ramp_dur = None  # None = not ramping
-
-
-def _is_on(param):
-    return param.value > (param.min + param.max) / 2.0
-
-
-def _normalized(param):
-    span = param.max - param.min
-    if span == 0:
-        return 0.0
-    return min(1.0, max(0.0, (param.value - param.min) / span))
-
-
-def _write(param, pos):
-    if not getattr(param, "is_enabled", True):
-        return
-    value = param.min + (param.max - param.min) * pos
-    value = min(param.max, max(param.min, value))
-    if abs(param.value - value) > 1e-6:
-        param.value = value
-
-
-def _state_name(state):
-    """Describe a pair's state: rest, engaged, engaging or releasing."""
-    if state.ramp_dur is not None:
-        return "engaging" if state.ramp_to >= 1.0 else "releasing"
-    return "engaged" if state.last_on else "rest"
 
 
 class GlideEngine:
@@ -82,7 +45,6 @@ class GlideEngine:
         self._index.register(NAME, GLIDE_PATTERN)
         self._seen_generation = None
         self._pairs = []
-        self._states = {}
 
     @property
     def pairs(self):
@@ -106,8 +68,9 @@ class GlideEngine:
         """One JSON-ready record per active Glide pair."""
         records = []
         for pair in self._pairs:
-            state = self._states.get(pair.key)
-            if state is None:
+            try:
+                state, position = self._state(pair)
+            except Exception:  # deleted since the last tick; dropped on the next one
                 continue
             records.append(
                 {
@@ -117,22 +80,52 @@ class GlideEngine:
                     "trigger": str(pair.trigger.name),
                     "target": str(pair.target.name),
                     "settings": {"on_bars": pair.down_bars, "off_bars": pair.up_bars},
-                    "state": _state_name(state),
-                    "position": round(state.pos, 4),
+                    "state": state,
+                    "position": round(position, 4),
                 }
             )
         return records
 
+    def _state(self, pair):
+        """(state name, position): rest, engaged, engaging or releasing."""
+        ramp = self.services.animator.state(pair.key)
+        if ramp is not None and ramp["ramping"]:
+            return ("engaging" if ramp["to"] >= 1.0 else "releasing"), ramp["position"]
+        on = self.services.triggers.is_on(pair.key)
+        if on is None:
+            on = is_on(pair.trigger)
+        position = ramp["position"] if ramp is not None else normalized(pair.target)
+        return ("engaged" if on else "rest"), position
+
     def tick(self):
         now = self.services.clock.wall_now()
         self._sync()
+        triggers = self.services.triggers
+        edges = triggers.tick()
         for pair in list(self._pairs):
+            if triggers.is_on(pair.key) is None:  # trigger deleted mid-session, etc.
+                self._drop(pair, "trigger unavailable")
+        by_key = {pair.key: pair for pair in self._pairs}
+        for key, edge in edges:
+            pair = by_key.get(key)
+            if pair is None:
+                continue
             try:
-                self._step(pair, now)
-            except Exception as e:  # object deleted mid-session, etc.
-                self._pairs.remove(pair)
-                self._states.pop(pair.key, None)
-                self._log(f"Glide dropped '{pair.label}': {e}")
+                self._start_ramp(pair, 1.0 if edge == "on" else 0.0, now)
+            except Exception as e:  # target deleted mid-session, etc.
+                self._drop(pair, e)
+        # A zero-length ramp (0 bars) completes on the tick that starts it
+        for key in self.services.animator.tick(now):
+            pair = by_key.get(key)
+            if pair is not None and pair in self._pairs:
+                self._drop(pair, "target unavailable")
+
+    def _drop(self, pair, reason):
+        self._pairs.remove(pair)
+        keys = [p.key for p in self._pairs]
+        self.services.triggers.retain(keys)
+        self.services.animator.retain(keys)
+        self._log(f"Glide dropped '{pair.label}': {reason}")
 
     def _sync(self):
         if self._index.generation == self._seen_generation:
@@ -140,48 +133,25 @@ class GlideEngine:
         self._seen_generation = self._index.generation
         try:
             pairs = pairs_from_matches(self._index.matches(NAME))
-            states = {}
-            for pair in pairs:
-                state = self._states.get(pair.key)
-                if state is None:
-                    state = _GlideState(_is_on(pair.trigger), _normalized(pair.target))
-                states[pair.key] = state
         except Exception as e:
             self._log("Glide scan failed: " + str(e))
             return
-        if set(states) != set(self._states):
+        keys = [pair.key for pair in pairs]
+        if set(keys) != {pair.key for pair in self._pairs}:
             self._log("Glide: {} pair(s): {}".format(len(pairs), ", ".join(p.label for p in pairs)))
+        triggers = self.services.triggers
+        for pair in pairs:
+            triggers.watch(pair.key, pair.trigger)
+        triggers.retain(keys)
+        self.services.animator.retain(keys)
         self._pairs = pairs
-        self._states = states
 
-    def _step(self, pair, now):
-        state = self._states[pair.key]
-        on = _is_on(pair.trigger)
-        if on != state.last_on:
-            state.last_on = on
-            self._start_ramp(pair, state, 1.0 if on else 0.0, now)
-        if state.ramp_dur is None:
-            state.pos = _normalized(pair.target)  # follow manual tweaks while idle
-            return
-        # A zero-length ramp (0 bars) completes on the tick that starts it
-        progress = 1.0 if state.ramp_dur <= 0 else (now - state.ramp_start) / state.ramp_dur
-        if progress >= 1.0:
-            state.pos = state.ramp_to
-            state.ramp_dur = None
+    def _start_ramp(self, pair, to, now):
+        state = self.services.animator.state(pair.key)
+        if state is not None and state["ramping"] and not state["pending"]:
+            pos = state["position"]
         else:
-            state.pos = state.ramp_from + (state.ramp_to - state.ramp_from) * progress
-        _write(pair.target, state.pos)
-
-    def _start_ramp(self, pair, state, to, now):
+            pos = normalized(pair.target)
         bars = pair.down_bars if to >= 1.0 else pair.up_bars
-        duration = bars * self._bar_seconds() * abs(to - state.pos)
-        state.ramp_from = state.pos
-        state.ramp_to = to
-        state.ramp_start = now
-        state.ramp_dur = max(duration, 0.0)
-
-    def _bar_seconds(self):
-        tempo = float(self.song.tempo) or 120.0
-        numerator = float(self.song.signature_numerator) or 4.0
-        denominator = float(self.song.signature_denominator) or 4.0
-        return numerator * (4.0 / denominator) * 60.0 / tempo
+        duration = bars * self.services.clock.bar_length_seconds * abs(to - pos)
+        self.services.animator.set_target(pair.key, pair.target, to, duration, start_at=now)

@@ -127,15 +127,7 @@ def test_idle_follows_manual_moves():
 
 def test_deleted_object_is_dropped_not_raised():
     engine, trigger, target, clock = _setup()
-
-    class Dead:
-        name = "Glide"
-
-        @property
-        def value(self):
-            raise RuntimeError("dead")
-
-    engine._pairs[0].trigger = Dead()
+    del trigger.value  # reading the deleted trigger now raises
     engine.tick()
     assert engine.pairs == []
 

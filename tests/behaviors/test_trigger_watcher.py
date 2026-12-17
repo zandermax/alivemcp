@@ -19,8 +19,8 @@ class Dead:
 def test_first_read_is_silent_then_edges_only_on_change():
     watcher, param = TriggerWatcher(), Param()
     watcher.watch("a", param)
-    assert watcher.tick() == []
     assert watcher.is_on("a") is False
+    assert watcher.tick() == []
     param.value = 100.0
     assert watcher.tick() == [("a", "on")]
     param.value = 120.0
@@ -35,6 +35,13 @@ def test_midpoint_is_off_and_range_is_respected():
     watcher.tick()
     assert watcher.is_on("a") is False
     param.value = 0.51
+    assert watcher.tick() == [("a", "on")]
+
+
+def test_change_between_watch_and_first_tick_is_an_edge():
+    watcher, param = TriggerWatcher(), Param()
+    watcher.watch("a", param)
+    param.value = 127.0
     assert watcher.tick() == [("a", "on")]
 
 
